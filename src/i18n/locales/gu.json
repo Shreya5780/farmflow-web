@@ -75,11 +75,40 @@
     "addFarm": "ખેતર ઉમેરો",
     "addCrop": "પાક ઉમેરો",
     "addActivity": "પ્રવૃત્તિ ઉમેરો",
+    "editFarm": "ખેતર સંપાદિત કરો",
+    "editCrop": "પાક સંપાદિત કરો",
+    "editActivity": "પ્રવૃત્તિ સંપાદિત કરો",
     "cancel": "રદ કરો",
     "createFarm": "ખેતર બનાવો",
     "createCrop": "પાક બનાવો",
     "createActivity": "પ્રવૃત્તિ બનાવો",
+    "edit": "સંપાદિત કરો",
+    "delete": "કાઢી નાખો",
+    "save": "ફેરફારો સાચવો",
     "retry": "ફરી પ્રયાસ કરો"
+  },
+  "farmsPanel": {
+    "title": "ખેતરો",
+    "empty": "હજી કોઈ ખેતર નથી — શરૂ કરવા માટે એક ઉમેરો."
+  },
+  "toast": {
+    "farmCreated": "ખેતર બનાવ્યું.",
+    "farmUpdated": "ખેતર અપડેટ થયું.",
+    "farmDeleted": "ખેતર કાઢી નાખ્યું.",
+    "cropCreated": "પાક બનાવ્યો.",
+    "cropUpdated": "પાક અપડેટ થયો.",
+    "cropDeleted": "પાક કાઢી નાખ્યો.",
+    "activityCreated": "પ્રવૃત્તિ બનાવી.",
+    "activityUpdated": "પ્રવૃત્તિ અપડેટ થઈ.",
+    "activityDeleted": "પ્રવૃત્તિ કાઢી નાખી."
+  },
+  "confirm": {
+    "deleteFarmTitle": "ખેતર કાઢી નાખવું?",
+    "deleteFarmMsg": "આ \"{{name}}\" અને તેના તમામ પાક અને પ્રવૃત્તિઓને કાયમ માટે દૂર કરશે.",
+    "deleteCropTitle": "પાક કાઢી નાખવો?",
+    "deleteCropMsg": "આ \"{{name}}\" અને તેની તમામ પ્રવૃત્તિઓને કાયમ માટે દૂર કરશે.",
+    "deleteActivityTitle": "પ્રવૃત્તિ કાઢી નાખવી?",
+    "deleteActivityMsg": "આ \"{{name}}\" પ્રવૃત્તિને કાયમ માટે દૂર કરશે."
   },
   "dashboard": {
     "title": "ફાર્મપ્લાન ડેશબોર્ડ",
@@ -123,12 +152,30 @@
     "startDate": "શરૂઆતની તારીખ",
     "endDate": "અંતિમ તારીખ",
     "description": "વર્ણન",
+    "status": "સ્થિતિ",
     "fillAll": "કૃપા કરીને બધી જરૂરી વિગતો ભરો.",
+    "required": "આ ફીલ્ડ જરૂરી છે.",
+    "invalidNumber": "માન્ય સંખ્યા દાખલ કરો.",
+    "latRange": "અક્ષાંશ -90 અને 90 વચ્ચે હોવો જોઈએ.",
+    "lonRange": "રેખાંશ -180 અને 180 વચ્ચે હોવો જોઈએ.",
+    "yieldPositive": "અંદાજિત ઉપજ 0 કરતાં વધુ હોવી જોઈએ.",
+    "harvestAfterSow": "લણણીની તારીખ વાવણીની તારીખ પછી હોવી જોઈએ.",
+    "endAfterStart": "અંતિમ તારીખ શરૂઆતની તારીખ સમાન અથવા પછી હોવી જોઈએ.",
     "createFarmError": "ખેતર બનાવવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
     "createCropError": "પાક બનાવવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
     "createActivityError": "પ્રવૃત્તિ બનાવવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "updateFarmError": "ખેતર અપડેટ કરવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "updateCropError": "પાક અપડેટ કરવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "updateActivityError": "પ્રવૃત્તિ અપડેટ કરવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "deleteError": "કાઢી નાખવામાં અસમર્થ. કૃપા કરીને ફરી પ્રયાસ કરો.",
     "unknownFarm": "અજ્ઞાત ખેતર",
     "unknownCrop": "અજ્ઞાત પાક"
+  },
+  "activityStatus": {
+    "PLANNED": "આયોજિત",
+    "IN_PROGRESS": "પ્રગતિમાં",
+    "COMPLETED": "પૂર્ણ",
+    "CANCELLED": "રદ"
   },
   "activityType": {
     "SOW": "વાવણી",

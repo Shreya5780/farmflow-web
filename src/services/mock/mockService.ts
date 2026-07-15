@@ -26,6 +26,26 @@ export const mockService: FarmPlanService = {
     return Promise.resolve(clone(farm))
   },
 
+  updateFarm: async (id, input) => {
+    const index = mockFarms.findIndex((farm) => farm.id === id)
+    if (index === -1) throw new Error('Farm not found')
+    mockFarms[index] = { ...mockFarms[index], ...input }
+    return Promise.resolve(clone(mockFarms[index]))
+  },
+
+  deleteFarm: async (id) => {
+    const cropIds = mockCrops.filter((crop) => crop.farmId === id).map((crop) => crop.id)
+    for (let i = mockActivities.length - 1; i >= 0; i--) {
+      if (cropIds.includes(mockActivities[i].cropId)) mockActivities.splice(i, 1)
+    }
+    for (let i = mockCrops.length - 1; i >= 0; i--) {
+      if (mockCrops[i].farmId === id) mockCrops.splice(i, 1)
+    }
+    const index = mockFarms.findIndex((farm) => farm.id === id)
+    if (index !== -1) mockFarms.splice(index, 1)
+    return Promise.resolve()
+  },
+
   listCrops: async (farmId) => {
     return Promise.resolve(clone(mockCrops.filter((crop) => crop.farmId === farmId)))
   },
@@ -34,6 +54,22 @@ export const mockService: FarmPlanService = {
     const crop: Crop = { id: generateId('crop'), ...input, createdAt: new Date() }
     mockCrops.push(crop)
     return Promise.resolve(clone(crop))
+  },
+
+  updateCrop: async (id, input) => {
+    const index = mockCrops.findIndex((crop) => crop.id === id)
+    if (index === -1) throw new Error('Crop not found')
+    mockCrops[index] = { ...mockCrops[index], ...input }
+    return Promise.resolve(clone(mockCrops[index]))
+  },
+
+  deleteCrop: async (_farmId, id) => {
+    for (let i = mockActivities.length - 1; i >= 0; i--) {
+      if (mockActivities[i].cropId === id) mockActivities.splice(i, 1)
+    }
+    const index = mockCrops.findIndex((crop) => crop.id === id)
+    if (index !== -1) mockCrops.splice(index, 1)
+    return Promise.resolve()
   },
 
   listActivities: async (cropId) => {
