@@ -75,11 +75,40 @@
     "addFarm": "खेत जोड़ें",
     "addCrop": "फ़सल जोड़ें",
     "addActivity": "गतिविधि जोड़ें",
+    "editFarm": "खेत संपादित करें",
+    "editCrop": "फ़सल संपादित करें",
+    "editActivity": "गतिविधि संपादित करें",
     "cancel": "रद्द करें",
     "createFarm": "खेत बनाएँ",
     "createCrop": "फ़सल बनाएँ",
     "createActivity": "गतिविधि बनाएँ",
+    "edit": "संपादित करें",
+    "delete": "हटाएँ",
+    "save": "परिवर्तन सहेजें",
     "retry": "पुनः प्रयास करें"
+  },
+  "farmsPanel": {
+    "title": "खेत",
+    "empty": "अभी कोई खेत नहीं — शुरू करने के लिए एक जोड़ें।"
+  },
+  "toast": {
+    "farmCreated": "खेत बनाया गया।",
+    "farmUpdated": "खेत अपडेट किया गया।",
+    "farmDeleted": "खेत हटाया गया।",
+    "cropCreated": "फ़सल बनाई गई।",
+    "cropUpdated": "फ़सल अपडेट की गई।",
+    "cropDeleted": "फ़सल हटाई गई।",
+    "activityCreated": "गतिविधि बनाई गई।",
+    "activityUpdated": "गतिविधि अपडेट की गई।",
+    "activityDeleted": "गतिविधि हटाई गई।"
+  },
+  "confirm": {
+    "deleteFarmTitle": "खेत हटाएँ?",
+    "deleteFarmMsg": "यह \"{{name}}\" और इसकी सभी फ़सलों व गतिविधियों को स्थायी रूप से हटा देगा।",
+    "deleteCropTitle": "फ़सल हटाएँ?",
+    "deleteCropMsg": "यह \"{{name}}\" और इसकी सभी गतिविधियों को स्थायी रूप से हटा देगा।",
+    "deleteActivityTitle": "गतिविधि हटाएँ?",
+    "deleteActivityMsg": "यह \"{{name}}\" गतिविधि को स्थायी रूप से हटा देगा।"
   },
   "dashboard": {
     "title": "फार्मप्लान डैशबोर्ड",
@@ -123,12 +152,30 @@
     "startDate": "आरंभ तारीख़",
     "endDate": "अंतिम तारीख़",
     "description": "विवरण",
+    "status": "स्थिति",
     "fillAll": "कृपया सभी आवश्यक फ़ील्ड भरें।",
+    "required": "यह फ़ील्ड आवश्यक है।",
+    "invalidNumber": "एक मान्य संख्या दर्ज करें।",
+    "latRange": "अक्षांश -90 और 90 के बीच होना चाहिए।",
+    "lonRange": "देशांतर -180 और 180 के बीच होना चाहिए।",
+    "yieldPositive": "अनुमानित उपज 0 से अधिक होनी चाहिए।",
+    "harvestAfterSow": "कटाई की तारीख़ बुवाई की तारीख़ के बाद होनी चाहिए।",
+    "endAfterStart": "अंतिम तारीख़ आरंभ तारीख़ के बराबर या बाद में होनी चाहिए।",
     "createFarmError": "खेत बनाने में असमर्थ। कृपया पुनः प्रयास करें।",
     "createCropError": "फ़सल बनाने में असमर्थ। कृपया पुनः प्रयास करें।",
     "createActivityError": "गतिविधि बनाने में असमर्थ। कृपया पुनः प्रयास करें।",
+    "updateFarmError": "खेत अपडेट करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    "updateCropError": "फ़सल अपडेट करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    "updateActivityError": "गतिविधि अपडेट करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    "deleteError": "हटाने में असमर्थ। कृपया पुनः प्रयास करें।",
     "unknownFarm": "अज्ञात खेत",
     "unknownCrop": "अज्ञात फ़सल"
+  },
+  "activityStatus": {
+    "PLANNED": "नियोजित",
+    "IN_PROGRESS": "प्रगति में",
+    "COMPLETED": "पूर्ण",
+    "CANCELLED": "रद्द"
   },
   "activityType": {
     "SOW": "बुवाई",

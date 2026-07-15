@@ -75,11 +75,40 @@
     "addFarm": "Add Farm",
     "addCrop": "Add Crop",
     "addActivity": "Add Activity",
+    "editFarm": "Edit Farm",
+    "editCrop": "Edit Crop",
+    "editActivity": "Edit Activity",
     "cancel": "Cancel",
     "createFarm": "Create Farm",
     "createCrop": "Create Crop",
     "createActivity": "Create Activity",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save changes",
     "retry": "Retry"
+  },
+  "farmsPanel": {
+    "title": "Farms",
+    "empty": "No farms yet — add one to get started."
+  },
+  "toast": {
+    "farmCreated": "Farm created.",
+    "farmUpdated": "Farm updated.",
+    "farmDeleted": "Farm deleted.",
+    "cropCreated": "Crop created.",
+    "cropUpdated": "Crop updated.",
+    "cropDeleted": "Crop deleted.",
+    "activityCreated": "Activity created.",
+    "activityUpdated": "Activity updated.",
+    "activityDeleted": "Activity deleted."
+  },
+  "confirm": {
+    "deleteFarmTitle": "Delete farm?",
+    "deleteFarmMsg": "This will permanently remove \"{{name}}\" and all of its crops and activities.",
+    "deleteCropTitle": "Delete crop?",
+    "deleteCropMsg": "This will permanently remove \"{{name}}\" and all of its activities.",
+    "deleteActivityTitle": "Delete activity?",
+    "deleteActivityMsg": "This will permanently remove the \"{{name}}\" activity."
   },
   "dashboard": {
     "title": "FarmPlan Dashboard",
@@ -123,12 +152,30 @@
     "startDate": "Start date",
     "endDate": "End date",
     "description": "Description",
+    "status": "Status",
     "fillAll": "Please fill in all required fields.",
+    "required": "This field is required.",
+    "invalidNumber": "Enter a valid number.",
+    "latRange": "Latitude must be between -90 and 90.",
+    "lonRange": "Longitude must be between -180 and 180.",
+    "yieldPositive": "Estimated yield must be greater than 0.",
+    "harvestAfterSow": "Harvest date must be after the sow date.",
+    "endAfterStart": "End date must be on or after the start date.",
     "createFarmError": "Unable to create farm. Please try again.",
     "createCropError": "Unable to create crop. Please try again.",
     "createActivityError": "Unable to create activity. Please try again.",
+    "updateFarmError": "Unable to update farm. Please try again.",
+    "updateCropError": "Unable to update crop. Please try again.",
+    "updateActivityError": "Unable to update activity. Please try again.",
+    "deleteError": "Unable to delete. Please try again.",
     "unknownFarm": "Unknown Farm",
     "unknownCrop": "Unknown Crop"
+  },
+  "activityStatus": {
+    "PLANNED": "Planned",
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled"
   },
   "activityType": {
     "SOW": "Sow",

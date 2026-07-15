@@ -60,6 +60,15 @@ export const httpService: FarmPlanService = {
     return parseFarm(response.data)
   },
 
+  updateFarm: async (id, input) => {
+    const response = await api.put<Farm>(`/farms/${id}`, input)
+    return parseFarm(response.data)
+  },
+
+  deleteFarm: async (id) => {
+    await api.delete(`/farms/${id}`)
+  },
+
   listCrops: async (farmId) => {
     const response = await api.get<Crop[]>(`/farms/${farmId}/crops`)
     return response.data.map(parseCrop)
@@ -68,6 +77,15 @@ export const httpService: FarmPlanService = {
   createCrop: async (input) => {
     const response = await api.post<Crop>(`/farms/${input.farmId}/crops`, input)
     return parseCrop(response.data)
+  },
+
+  updateCrop: async (id, input) => {
+    const response = await api.put<Crop>(`/farms/${input.farmId}/crops/${id}`, input)
+    return parseCrop(response.data)
+  },
+
+  deleteCrop: async (farmId, id) => {
+    await api.delete(`/farms/${farmId}/crops/${id}`)
   },
 
   listActivities: async (cropId) => {
