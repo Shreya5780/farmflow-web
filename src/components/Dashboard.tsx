@@ -10,15 +10,7 @@ import {
   Alert,
   Paper,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
   MenuItem,
-  Select,
-  InputLabel,
-  FormControl,
   Stack,
   Skeleton,
   LinearProgress,
@@ -28,6 +20,9 @@ import {
   Menu,
   ListItemIcon,
   ListItemText,
+  IconButton,
+  Tooltip,
+  Snackbar,
   alpha,
   useTheme,
 } from '@mui/material'
@@ -42,15 +37,23 @@ import {
   WaterDrop as WaterDropIcon,
   CheckCircle as CheckCircleIcon,
   ArrowForwardIos as ArrowForwardIosIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Place as PlaceIcon,
 } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
-import type { ActivityType } from '../types'
+import type { Activity, Crop, Farm, ActivityType } from '../types'
 import { assessActivityRiskOverWindow, getRiskColor } from '../utils/riskEngine'
 import { getCropProgress, getGrowthStage, getCropHealth, healthColor } from '../utils/cropStatus'
+import { parseApiError } from '../utils/apiError'
 import { useQuickAdd } from '../context/QuickAddContext'
 import { useAppData } from '../context/AppDataContext'
+import FarmFormDialog from './forms/FarmFormDialog'
+import CropFormDialog from './forms/CropFormDialog'
+import ActivityFormDialog from './forms/ActivityFormDialog'
+import ConfirmDialog from './ConfirmDialog'
 import heroImg from '../assets/farm2.png'
 
 const ACTIVITY_EMOJI: Record<ActivityType, string> = {
@@ -106,6 +109,11 @@ const CROP_GRADIENTS = [
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
+type DeleteTarget =
+  | { kind: 'farm'; farm: Farm }
+  | { kind: 'crop'; crop: Crop }
+  | { kind: 'activity'; activity: Activity }
+
 const Dashboard = () => {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
@@ -113,109 +121,67 @@ const Dashboard = () => {
   const { pending, consume } = useQuickAdd()
   const { farms, crops, activities, weather, loading, error: dataError, reload } = useAppData()
 
-  const [formError, setFormError] = useState<string | null>(null)
-  const [openFarmDialog, setOpenFarmDialog] = useState(false)
-  const [openCropDialog, setOpenCropDialog] = useState(false)
-  const [openActivityDialog, setOpenActivityDialog] = useState(false)
+  // Form dialogs (null target = create mode).
+  const [farmDialog, setFarmDialog] = useState<{ open: boolean; farm: Farm | null }>({ open: false, farm: null })
+  const [cropDialog, setCropDialog] = useState<{ open: boolean; crop: Crop | null }>({ open: false, crop: null })
+  const [activityDialog, setActivityDialog] = useState<{ open: boolean; activity: Activity | null; cropId?: string }>({
+    open: false,
+    activity: null,
+  })
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  })
   const [fabAnchor, setFabAnchor] = useState<null | HTMLElement>(null)
 
-  const [farmForm, setFarmForm] = useState({ userId: 'user-001', name: '', latitude: '', longitude: '', region: '' })
-  const [cropForm, setCropForm] = useState({ farmId: '', name: '', sowDate: '', expectedHarvestDate: '', variety: '', estimatedYield: '' })
-  const [activityForm, setActivityForm] = useState({ cropId: '', type: 'SOW' as ActivityType, startDate: '', endDate: '', description: '' })
+  const openCreateFarm = () => setFarmDialog({ open: true, farm: null })
+  const openEditFarm = (farm: Farm) => setFarmDialog({ open: true, farm })
+  const openCreateCrop = () => setCropDialog({ open: true, crop: null })
+  const openEditCrop = (crop: Crop) => setCropDialog({ open: true, crop })
+  const openCreateActivity = () => setActivityDialog({ open: true, activity: null })
+  const openEditActivity = (activity: Activity) => setActivityDialog({ open: true, activity })
 
-  const activityTypes: ActivityType[] = ['SOW', 'TRANSPLANT', 'IRRIGATE', 'FERTILIZE', 'SPRAY', 'HARVEST']
+  const notify = (message: string, severity: 'success' | 'error' = 'success') =>
+    setSnackbar({ open: true, message, severity })
 
-  const resetFarmForm = () => {
-    setFarmForm({ userId: 'user-001', name: '', latitude: '', longitude: '', region: '' })
-    setFormError(null)
-  }
-  const resetCropForm = () => {
-    setCropForm({ farmId: farms[0]?.id ?? '', name: '', sowDate: '', expectedHarvestDate: '', variety: '', estimatedYield: '' })
-    setFormError(null)
-  }
-  const resetActivityForm = () => {
-    setActivityForm({ cropId: crops[0]?.id ?? '', type: 'SOW', startDate: '', endDate: '', description: '' })
-    setFormError(null)
+  const handleSaved = async (message: string) => {
+    notify(message, 'success')
+    await reload()
   }
 
-  const handleOpenFarmDialog = () => { resetFarmForm(); setOpenFarmDialog(true) }
-  const handleOpenCropDialog = () => { resetCropForm(); setOpenCropDialog(true) }
-  const handleOpenActivityDialog = () => { resetActivityForm(); setOpenActivityDialog(true) }
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      if (deleteTarget.kind === 'farm') {
+        await api.deleteFarm(deleteTarget.farm.id)
+        notify(t('toast.farmDeleted'))
+      } else if (deleteTarget.kind === 'crop') {
+        await api.deleteCrop(deleteTarget.crop.farmId, deleteTarget.crop.id)
+        notify(t('toast.cropDeleted'))
+      } else {
+        await api.deleteActivity(deleteTarget.activity.id)
+        notify(t('toast.activityDeleted'))
+      }
+      setDeleteTarget(null)
+      await reload()
+    } catch (err) {
+      const parsed = parseApiError(err, t('forms.deleteError'))
+      setDeleteTarget(null)
+      notify(parsed.message, 'error')
+    }
+  }
 
-  // "+ New" menu (nav) requests open a dialog here.
+  // "+ New" menu (nav) requests open a create dialog here.
   useEffect(() => {
     if (!pending) return
-    if (pending === 'farm') handleOpenFarmDialog()
-    else if (pending === 'crop') handleOpenCropDialog()
-    else if (pending === 'activity') handleOpenActivityDialog()
+    if (pending === 'farm') openCreateFarm()
+    else if (pending === 'crop') openCreateCrop()
+    else if (pending === 'activity') openCreateActivity()
     consume()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending])
-
-  const handleCreateFarm = async () => {
-    if (!farmForm.name || !farmForm.region || !farmForm.latitude || !farmForm.longitude) {
-      setFormError(t('forms.fillAll'))
-      return
-    }
-    try {
-      await api.createFarm({
-        userId: farmForm.userId,
-        name: farmForm.name,
-        latitude: Number(farmForm.latitude),
-        longitude: Number(farmForm.longitude),
-        region: farmForm.region,
-      })
-      setOpenFarmDialog(false)
-      await reload()
-    } catch (err) {
-      setFormError(t('forms.createFarmError'))
-    }
-  }
-
-  const handleCreateCrop = async () => {
-    if (!cropForm.farmId || !cropForm.name || !cropForm.sowDate || !cropForm.expectedHarvestDate) {
-      setFormError(t('forms.fillAll'))
-      return
-    }
-    try {
-      await api.createCrop({
-        farmId: cropForm.farmId,
-        name: cropForm.name,
-        sowDate: new Date(cropForm.sowDate),
-        expectedHarvestDate: new Date(cropForm.expectedHarvestDate),
-        variety: cropForm.variety || undefined,
-        estimatedYield: cropForm.estimatedYield ? Number(cropForm.estimatedYield) : undefined,
-      })
-      setOpenCropDialog(false)
-      await reload()
-    } catch (err) {
-      setFormError(t('forms.createCropError'))
-    }
-  }
-
-  const handleCreateActivity = async () => {
-    if (!activityForm.cropId || !activityForm.startDate || !activityForm.endDate || !activityForm.type) {
-      setFormError(t('forms.fillAll'))
-      return
-    }
-    try {
-      await api.createActivity({
-        cropId: activityForm.cropId,
-        type: activityForm.type,
-        startDate: new Date(activityForm.startDate),
-        endDate: new Date(activityForm.endDate),
-        status: 'PLANNED',
-        description: activityForm.description || undefined,
-        riskScore: 0,
-        riskLevel: 'LOW',
-        riskReason: undefined,
-      })
-      setOpenActivityDialog(false)
-      await reload()
-    } catch (err) {
-      setFormError(t('forms.createActivityError'))
-    }
-  }
 
   const now = new Date()
 
@@ -397,6 +363,10 @@ const Dashboard = () => {
           <Box sx={{ mt: 3, mb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
             <GrassIcon color="primary" />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>{t('myCrops.title')}</Typography>
+            <Box sx={{ flexGrow: 1 }} />
+            <Button size="small" startIcon={<AddIcon />} disabled={farms.length === 0} onClick={openCreateCrop}>
+              {t('actions.addCrop')}
+            </Button>
           </Box>
           {loading ? (
             <Grid container spacing={2}>
@@ -454,6 +424,24 @@ const Dashboard = () => {
                             variant="outlined"
                           />
                         </Box>
+                        <Divider sx={{ my: 1.5 }} />
+                        <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                          <Tooltip title={t('actions.addActivity')}>
+                            <IconButton size="small" onClick={() => setActivityDialog({ open: true, activity: null, cropId: crop.id })} aria-label={t('actions.addActivity')}>
+                              <EventNoteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('actions.edit')}>
+                            <IconButton size="small" onClick={() => openEditCrop(crop)} aria-label={t('actions.edit')}>
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('actions.delete')}>
+                            <IconButton size="small" color="error" onClick={() => setDeleteTarget({ kind: 'crop', crop })} aria-label={t('actions.delete')}>
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
                       </CardContent>
                     </Card>
                   </Grid>
@@ -463,7 +451,7 @@ const Dashboard = () => {
           )}
         </Grid>
 
-        {/* Right column: upcoming tasks + forecast */}
+        {/* Right column: upcoming tasks + farms + forecast */}
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 2.5, mb: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
@@ -482,7 +470,7 @@ const Dashboard = () => {
             ) : (
               <Stack divider={<Divider flexItem />} spacing={1}>
                 {upcomingActivities.map((a) => (
-                  <Box key={a.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.5 }}>
+                  <Box key={a.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.5, '&:hover .task-actions': { opacity: 1 } }}>
                     <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: getRiskColor(a.riskLevel), flexShrink: 0 }} />
                     <Box sx={{ minWidth: 64 }}>
                       <Typography variant="caption" sx={{ fontWeight: 700, color: sameDay(a.startDate, now) ? 'primary.main' : 'text.primary' }}>
@@ -493,6 +481,57 @@ const Dashboard = () => {
                       <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{activityLabel(a.type as ActivityType)}</Typography>
                       <Typography variant="caption" color="text.secondary" noWrap>{cropName(a.cropId)}</Typography>
                     </Box>
+                    <Stack direction="row" className="task-actions" sx={{ opacity: { xs: 1, md: 0 }, transition: 'opacity 0.15s' }}>
+                      <Tooltip title={t('actions.edit')}>
+                        <IconButton size="small" onClick={() => openEditActivity(a as Activity)} aria-label={t('actions.edit')}>
+                          <EditIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title={t('actions.delete')}>
+                        <IconButton size="small" color="error" onClick={() => setDeleteTarget({ kind: 'activity', activity: a as Activity })} aria-label={t('actions.delete')}>
+                          <DeleteIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                    </Stack>
+                  </Box>
+                ))}
+              </Stack>
+            )}
+          </Paper>
+
+          {/* Farms management */}
+          <Paper sx={{ p: 2.5, mb: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PlaceIcon color="primary" fontSize="small" />
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>{t('farmsPanel.title')}</Typography>
+              </Box>
+              <Button size="small" startIcon={<AddIcon />} onClick={openCreateFarm}>{t('actions.addFarm')}</Button>
+            </Box>
+            {loading ? (
+              <Stack spacing={1}>{[0, 1].map((i) => <Skeleton key={i} variant="rounded" height={40} />)}</Stack>
+            ) : farms.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">{t('farmsPanel.empty')}</Typography>
+            ) : (
+              <Stack divider={<Divider flexItem />} spacing={0.5}>
+                {farms.map((farm) => (
+                  <Box key={farm.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5, '&:hover .farm-actions': { opacity: 1 } }}>
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{farm.name}</Typography>
+                      <Typography variant="caption" color="text.secondary" noWrap>{farm.region}</Typography>
+                    </Box>
+                    <Stack direction="row" className="farm-actions" sx={{ opacity: { xs: 1, md: 0 }, transition: 'opacity 0.15s' }}>
+                      <Tooltip title={t('actions.edit')}>
+                        <IconButton size="small" onClick={() => openEditFarm(farm)} aria-label={t('actions.edit')}>
+                          <EditIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title={t('actions.delete')}>
+                        <IconButton size="small" color="error" onClick={() => setDeleteTarget({ kind: 'farm', farm })} aria-label={t('actions.delete')}>
+                          <DeleteIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                    </Stack>
                   </Box>
                 ))}
               </Stack>
@@ -542,99 +581,84 @@ const Dashboard = () => {
         <AddIcon />
       </Fab>
       <Menu anchorEl={fabAnchor} open={Boolean(fabAnchor)} onClose={() => setFabAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
-        <MenuItem onClick={() => { setFabAnchor(null); handleOpenFarmDialog() }}>
+        <MenuItem onClick={() => { setFabAnchor(null); openCreateFarm() }}>
           <ListItemIcon><AgricultureIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('actions.addFarm')}</ListItemText>
         </MenuItem>
-        <MenuItem disabled={farms.length === 0} onClick={() => { setFabAnchor(null); handleOpenCropDialog() }}>
+        <MenuItem disabled={farms.length === 0} onClick={() => { setFabAnchor(null); openCreateCrop() }}>
           <ListItemIcon><GrassIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('actions.addCrop')}</ListItemText>
         </MenuItem>
-        <MenuItem disabled={crops.length === 0} onClick={() => { setFabAnchor(null); handleOpenActivityDialog() }}>
+        <MenuItem disabled={crops.length === 0} onClick={() => { setFabAnchor(null); openCreateActivity() }}>
           <ListItemIcon><EventNoteIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('actions.addActivity')}</ListItemText>
         </MenuItem>
       </Menu>
 
-      {/* Add Farm */}
-      <Dialog open={openFarmDialog} onClose={() => setOpenFarmDialog(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{t('actions.addFarm')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label={t('forms.farmName')} value={farmForm.name} onChange={(e) => setFarmForm({ ...farmForm, name: e.target.value })} fullWidth />
-            <TextField label={t('forms.region')} value={farmForm.region} onChange={(e) => setFarmForm({ ...farmForm, region: e.target.value })} fullWidth />
-            <TextField label={t('forms.latitude')} value={farmForm.latitude} onChange={(e) => setFarmForm({ ...farmForm, latitude: e.target.value })} fullWidth type="number" />
-            <TextField label={t('forms.longitude')} value={farmForm.longitude} onChange={(e) => setFarmForm({ ...farmForm, longitude: e.target.value })} fullWidth type="number" />
-            {formError && <Alert severity="error">{formError}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenFarmDialog(false)}>{t('actions.cancel')}</Button>
-          <Button variant="contained" onClick={handleCreateFarm}>{t('actions.createFarm')}</Button>
-        </DialogActions>
-      </Dialog>
+      {/* Form dialogs */}
+      <FarmFormDialog
+        open={farmDialog.open}
+        farm={farmDialog.farm}
+        onClose={() => setFarmDialog({ open: false, farm: null })}
+        onSaved={handleSaved}
+      />
+      <CropFormDialog
+        open={cropDialog.open}
+        farms={farms}
+        crop={cropDialog.crop}
+        defaultFarmId={farms[0]?.id}
+        onClose={() => setCropDialog({ open: false, crop: null })}
+        onSaved={handleSaved}
+      />
+      <ActivityFormDialog
+        open={activityDialog.open}
+        crops={crops}
+        farms={farms}
+        activity={activityDialog.activity}
+        defaultCropId={activityDialog.cropId ?? crops[0]?.id}
+        onClose={() => setActivityDialog({ open: false, activity: null })}
+        onSaved={handleSaved}
+      />
 
-      {/* Add Crop */}
-      <Dialog open={openCropDialog} onClose={() => setOpenCropDialog(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{t('actions.addCrop')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <FormControl fullWidth>
-              <InputLabel id="farm-select-label">{t('forms.farm')}</InputLabel>
-              <Select labelId="farm-select-label" value={cropForm.farmId} label={t('forms.farm')} onChange={(e) => setCropForm({ ...cropForm, farmId: e.target.value })}>
-                {farms.map((farm) => <MenuItem key={farm.id} value={farm.id}>{farm.name}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <TextField label={t('forms.cropName')} value={cropForm.name} onChange={(e) => setCropForm({ ...cropForm, name: e.target.value })} fullWidth />
-            <TextField label={t('forms.variety')} value={cropForm.variety} onChange={(e) => setCropForm({ ...cropForm, variety: e.target.value })} fullWidth />
-            <Stack direction="row" spacing={2}>
-              <TextField label={t('forms.sowDate')} type="date" value={cropForm.sowDate} onChange={(e) => setCropForm({ ...cropForm, sowDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} />
-              <TextField label={t('forms.harvestDate')} type="date" value={cropForm.expectedHarvestDate} onChange={(e) => setCropForm({ ...cropForm, expectedHarvestDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} />
-            </Stack>
-            <TextField label={t('forms.estimatedYield')} type="number" value={cropForm.estimatedYield} onChange={(e) => setCropForm({ ...cropForm, estimatedYield: e.target.value })} fullWidth />
-            {formError && <Alert severity="error">{formError}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenCropDialog(false)}>{t('actions.cancel')}</Button>
-          <Button variant="contained" onClick={handleCreateCrop} disabled={!cropForm.farmId}>{t('actions.createCrop')}</Button>
-        </DialogActions>
-      </Dialog>
+      {/* Delete confirmation */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={
+          deleteTarget?.kind === 'farm'
+            ? t('confirm.deleteFarmTitle')
+            : deleteTarget?.kind === 'crop'
+              ? t('confirm.deleteCropTitle')
+              : t('confirm.deleteActivityTitle')
+        }
+        message={
+          deleteTarget?.kind === 'farm'
+            ? t('confirm.deleteFarmMsg', { name: deleteTarget.farm.name })
+            : deleteTarget?.kind === 'crop'
+              ? t('confirm.deleteCropMsg', { name: cropLabel(deleteTarget.crop.name) })
+              : deleteTarget?.kind === 'activity'
+                ? t('confirm.deleteActivityMsg', { name: t(`activityType.${deleteTarget.activity.type}`) })
+                : ''
+        }
+        confirmLabel={t('actions.delete')}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
 
-      {/* Add Activity */}
-      <Dialog open={openActivityDialog} onClose={() => setOpenActivityDialog(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{t('actions.addActivity')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <FormControl fullWidth>
-              <InputLabel id="crop-select-label">{t('dashboard.crop')}</InputLabel>
-              <Select labelId="crop-select-label" value={activityForm.cropId} label={t('dashboard.crop')} onChange={(e) => setActivityForm({ ...activityForm, cropId: e.target.value })}>
-                {crops.map((crop) => (
-                  <MenuItem key={crop.id} value={crop.id}>
-                    {cropLabel(crop.name)} ({farms.find((farm) => farm.id === crop.farmId)?.name || t('forms.unknownFarm')})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <FormControl fullWidth>
-              <InputLabel id="activity-type-label">{t('forms.type')}</InputLabel>
-              <Select labelId="activity-type-label" value={activityForm.type} label={t('forms.type')} onChange={(e) => setActivityForm({ ...activityForm, type: e.target.value as ActivityType })}>
-                {activityTypes.map((type) => <MenuItem key={type} value={type}>{activityLabel(type)}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <Stack direction="row" spacing={2}>
-              <TextField label={t('forms.startDate')} type="date" value={activityForm.startDate} onChange={(e) => setActivityForm({ ...activityForm, startDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} />
-              <TextField label={t('forms.endDate')} type="date" value={activityForm.endDate} onChange={(e) => setActivityForm({ ...activityForm, endDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} />
-            </Stack>
-            <TextField label={t('forms.description')} value={activityForm.description} onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })} fullWidth multiline minRows={2} />
-            {formError && <Alert severity="error">{formError}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenActivityDialog(false)}>{t('actions.cancel')}</Button>
-          <Button variant="contained" onClick={handleCreateActivity} disabled={!activityForm.cropId}>{t('actions.createActivity')}</Button>
-        </DialogActions>
-      </Dialog>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Container>
   )
 }

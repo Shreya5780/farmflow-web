@@ -1,14 +1,18 @@
-import type { Activity, Crop, Farm, WeatherData } from '../types'
+import type { Activity, AuthResult, Crop, Farm, SignupInput, WeatherData } from '../types'
 
 export interface FarmPlanService {
-  login(email: string, password: string): Promise<{ token: string; userId: string }>
-  signup(email: string, password: string): Promise<{ token: string; userId: string }>
+  login(email: string, password: string): Promise<AuthResult>
+  signup(input: SignupInput): Promise<AuthResult>
 
   listFarms(): Promise<Farm[]>
-  createFarm(input: Omit<Farm, 'id' | 'createdAt'>): Promise<Farm>
+  createFarm(input: Omit<Farm, 'id' | 'createdAt' | 'userId'>): Promise<Farm>
+  updateFarm(id: string, input: Omit<Farm, 'id' | 'createdAt' | 'userId'>): Promise<Farm>
+  deleteFarm(id: string): Promise<void>
 
   listCrops(farmId: string): Promise<Crop[]>
   createCrop(input: Omit<Crop, 'id' | 'createdAt'>): Promise<Crop>
+  updateCrop(id: string, input: Omit<Crop, 'id' | 'createdAt'>): Promise<Crop>
+  deleteCrop(farmId: string, id: string): Promise<void>
 
   listActivities(cropId: string): Promise<Activity[]>
   createActivity(input: Omit<Activity, 'id' | 'createdAt'>): Promise<Activity>

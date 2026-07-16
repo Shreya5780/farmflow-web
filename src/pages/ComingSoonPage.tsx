@@ -1,5 +1,5 @@
 import { Container, Paper, Typography, Box } from '@mui/material'
-import ConstructionIcon from '@mui/icons-material/Construction'
+import { Construction as ConstructionIcon } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 
 const ComingSoonPage = ({ titleKey }: { titleKey: string }) => {

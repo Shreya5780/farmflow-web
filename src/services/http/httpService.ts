@@ -1,13 +1,40 @@
 import axios from 'axios'
 import type { FarmPlanService } from '../types'
 import type { Activity, Crop, Farm, WeatherData } from '../../types'
+import { clearAuth, readToken } from '../authToken'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8082/api',
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8099/api',
   headers: {
     'Content-Type': 'application/json',
   },
 })
+
+// Attach the Bearer token (if any) to every request.
+api.interceptors.request.use((config) => {
+  const token = readToken()
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// On an expired/invalid session (401 on a non-auth call), drop the stored session
+// and bounce to the login page. Login failures are left for the login form to show.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const url: string = error?.config?.url ?? ''
+    if (status === 401 && !url.includes('/auth/')) {
+      clearAuth()
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.assign('/login')
+      }
+    }
+    return Promise.reject(error)
+  },
+)
 
 const parseDate = (value: string | Date | undefined): Date | undefined => {
   if (!value) return undefined
@@ -45,8 +72,8 @@ export const httpService: FarmPlanService = {
     return response.data
   },
 
-  signup: async (email, password) => {
-    const response = await api.post('/auth/signup', { email, password })
+  signup: async (input) => {
+    const response = await api.post('/auth/signup', input)
     return response.data
   },
 
@@ -60,6 +87,15 @@ export const httpService: FarmPlanService = {
     return parseFarm(response.data)
   },
 
+  updateFarm: async (id, input) => {
+    const response = await api.put<Farm>(`/farms/${id}`, input)
+    return parseFarm(response.data)
+  },
+
+  deleteFarm: async (id) => {
+    await api.delete(`/farms/${id}`)
+  },
+
   listCrops: async (farmId) => {
     const response = await api.get<Crop[]>(`/farms/${farmId}/crops`)
     return response.data.map(parseCrop)
@@ -68,6 +104,15 @@ export const httpService: FarmPlanService = {
   createCrop: async (input) => {
     const response = await api.post<Crop>(`/farms/${input.farmId}/crops`, input)
     return parseCrop(response.data)
+  },
+
+  updateCrop: async (id, input) => {
+    const response = await api.put<Crop>(`/farms/${input.farmId}/crops/${id}`, input)
+    return parseCrop(response.data)
+  },
+
+  deleteCrop: async (farmId, id) => {
+    await api.delete(`/farms/${farmId}/crops/${id}`)
   },
 
   listActivities: async (cropId) => {
