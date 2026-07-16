@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../services/api'
+import { useAuth } from './AuthContext'
 import type { Activity, Crop, Farm, WeatherData } from '../types'
 
 interface AppDataContextValue {
@@ -25,6 +26,10 @@ const AppDataContext = createContext<AppDataContextValue>({
 export const useAppData = () => useContext(AppDataContext)
 
 export const AppDataProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth()
+  // Only farmers (and admins) own farm data; customers browse the marketplace instead.
+  const ownsWorkspace = user?.role === 'FARMER' || user?.role === 'ADMIN'
+
   const [farms, setFarms] = useState<Farm[]>([])
   const [crops, setCrops] = useState<Crop[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
@@ -33,6 +38,15 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
   const [error, setError] = useState(false)
 
   const reload = useCallback(async () => {
+    if (!ownsWorkspace) {
+      setFarms([])
+      setCrops([])
+      setActivities([])
+      setWeather([])
+      setLoading(false)
+      setError(false)
+      return
+    }
     setLoading(true)
     setError(false)
     try {
@@ -56,7 +70,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [ownsWorkspace])
 
   useEffect(() => {
     reload()

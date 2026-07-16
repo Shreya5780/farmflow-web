@@ -8,12 +8,18 @@ const generateId = (prefix: string) => `${prefix}-${Math.random().toString(36).s
 const clone = <T>(value: T): T => structuredClone(value)
 
 export const mockService: FarmPlanService = {
-  login: async (_email, _password) => {
-    return Promise.resolve({ token: 'mock-token', userId: 'user-001' })
+  login: async (email, _password) => {
+    return Promise.resolve({ token: 'mock-token', userId: 'user-001', email, role: 'FARMER', displayName: 'Demo Farmer' })
   },
 
-  signup: async (_email, _password) => {
-    return Promise.resolve({ token: 'mock-token', userId: 'user-001' })
+  signup: async (input) => {
+    return Promise.resolve({
+      token: 'mock-token',
+      userId: 'user-001',
+      email: input.email,
+      role: input.role,
+      displayName: input.displayName,
+    })
   },
 
   listFarms: async () => {
@@ -21,7 +27,7 @@ export const mockService: FarmPlanService = {
   },
 
   createFarm: async (input) => {
-    const farm: Farm = { id: generateId('farm'), ...input, createdAt: new Date() }
+    const farm: Farm = { id: generateId('farm'), userId: 'user-001', ...input, createdAt: new Date() }
     mockFarms.push(farm)
     return Promise.resolve(clone(farm))
   },

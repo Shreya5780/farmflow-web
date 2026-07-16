@@ -100,7 +100,7 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
         await api.updateFarm(farm.id, payload)
         onSaved(t('toast.farmUpdated'))
       } else {
-        await api.createFarm({ userId: 'user-001', ...payload })
+        await api.createFarm(payload)
         onSaved(t('toast.farmCreated'))
       }
       onClose()

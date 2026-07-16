@@ -1,5 +1,30 @@
 // Core domain types for FarmPlan
 
+export type Role = 'FARMER' | 'CUSTOMER' | 'ADMIN';
+
+/** The authenticated user, as surfaced to the UI (never includes the password). */
+export interface AuthUser {
+  userId: string;
+  email: string;
+  role: Role;
+  displayName: string;
+}
+
+/** Result of a login/signup call: the session token plus the user it belongs to. */
+export interface AuthResult extends AuthUser {
+  token: string;
+}
+
+/** Fields collected when a farmer or customer registers. */
+export interface SignupInput {
+  email: string;
+  password: string;
+  role: Role;
+  displayName: string;
+  phone?: string;
+  region?: string;
+}
+
 export type ActivityType = 'SOW' | 'TRANSPLANT' | 'IRRIGATE' | 'FERTILIZE' | 'SPRAY' | 'HARVEST';
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 export type ActivityStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';

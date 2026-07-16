@@ -27,36 +27,45 @@ import {
   EventNote as EventNoteIcon,
   CloudQueue as CloudIcon,
   BarChart as BarChartIcon,
+  Storefront as StorefrontIcon,
   Add as AddIcon,
   Translate as TranslateIcon,
   DarkMode as DarkModeIcon,
   LightMode as LightModeIcon,
   Check as CheckIcon,
+  Logout as LogoutIcon,
   Notifications as NotificationsIcon,
   AccountCircle as AccountCircleIcon,
 } from '@mui/icons-material'
 import { useColorMode } from '../context/ColorModeContext'
 import { useQuickAdd } from '../context/QuickAddContext'
 import { useAppData } from '../context/AppDataContext'
+import { useAuth } from '../context/AuthContext'
 import { assessActivityRiskOverWindow } from '../utils/riskEngine'
 import type { ActivityType } from '../types'
 import { SUPPORTED_LANGUAGES } from '../i18n'
 
-const navItems = [
+const workspaceNav = [
   { to: '/', labelKey: 'nav.dashboard', icon: <HomeIcon fontSize="small" /> },
   { to: '/crops', labelKey: 'nav.crops', icon: <GrassIcon fontSize="small" /> },
   { to: '/planner', labelKey: 'nav.tasks', icon: <EventNoteIcon fontSize="small" /> },
   { to: '/weather', labelKey: 'nav.weather', icon: <CloudIcon fontSize="small" /> },
   { to: '/reports', labelKey: 'nav.reports', icon: <BarChartIcon fontSize="small" /> },
 ]
+const marketNav = { to: '/market', labelKey: 'nav.market', icon: <StorefrontIcon fontSize="small" /> }
 
 const AppShell = () => {
   const { t, i18n } = useTranslation()
   const { mode, toggleMode } = useColorMode()
   const { requestAdd } = useQuickAdd()
   const { crops, activities, weather } = useAppData()
+  const { user, isAuthenticated, logout } = useAuth()
   const navigate = useNavigate()
   const theme = useTheme()
+
+  // Farmers and admins get the management workspace; everyone else sees the marketplace.
+  const isFarmer = user?.role === 'FARMER' || user?.role === 'ADMIN'
+  const navItems = isFarmer ? [...workspaceNav, marketNav] : [marketNav]
 
   const notifications = useMemo(() => {
     const now = new Date()
@@ -147,54 +156,79 @@ const AppShell = () => {
           <Box sx={{ flexGrow: { xs: 1, md: 0 } }} />
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Button
-              onClick={openNew}
-              startIcon={<AddIcon />}
-              variant="contained"
-              color="secondary"
-              sx={{ borderRadius: 5, color: '#1b1b1b', fontWeight: 700 }}
-            >
-              {t('common.new')}
-            </Button>
-            <Menu anchorEl={newAnchor} open={Boolean(newAnchor)} onClose={() => setNewAnchor(null)}>
-              <MenuItem onClick={() => handleNew('farm')}>
-                <ListItemIcon><AgricultureIcon fontSize="small" /></ListItemIcon>
-                <ListItemText>{t('actions.addFarm')}</ListItemText>
-              </MenuItem>
-              <MenuItem onClick={() => handleNew('crop')}>
-                <ListItemIcon><GrassIcon fontSize="small" /></ListItemIcon>
-                <ListItemText>{t('actions.addCrop')}</ListItemText>
-              </MenuItem>
-              <MenuItem onClick={() => handleNew('activity')}>
-                <ListItemIcon><EventNoteIcon fontSize="small" /></ListItemIcon>
-                <ListItemText>{t('actions.addActivity')}</ListItemText>
-              </MenuItem>
-            </Menu>
-
-            <Tooltip title={t('notifications.title')}>
-              <IconButton onClick={(e) => setBellAnchor(e.currentTarget)} sx={{ color: '#fff' }}>
-                <Badge badgeContent={notifications.length} color="error">
-                  <NotificationsIcon />
-                </Badge>
-              </IconButton>
-            </Tooltip>
-            <Menu anchorEl={bellAnchor} open={Boolean(bellAnchor)} onClose={() => setBellAnchor(null)}>
-              <Typography variant="subtitle2" sx={{ px: 2, py: 1, fontWeight: 700 }}>
-                {t('notifications.title')}
-              </Typography>
-              <Divider />
-              {notifications.length === 0 ? (
-                <MenuItem disabled sx={{ minWidth: 240 }}>
-                  <ListItemText>{t('notifications.empty')}</ListItemText>
-                </MenuItem>
-              ) : (
-                notifications.slice(0, 8).map((n) => (
-                  <MenuItem key={n.id} onClick={() => { setBellAnchor(null); navigate('/') }} sx={{ minWidth: 240, whiteSpace: 'normal' }}>
-                    <ListItemText primaryTypographyProps={{ variant: 'body2' }}>{n.text}</ListItemText>
+            {isFarmer && (
+              <>
+                <Button
+                  onClick={openNew}
+                  startIcon={<AddIcon />}
+                  variant="contained"
+                  color="secondary"
+                  sx={{ borderRadius: 5, color: '#1b1b1b', fontWeight: 700 }}
+                >
+                  {t('common.new')}
+                </Button>
+                <Menu anchorEl={newAnchor} open={Boolean(newAnchor)} onClose={() => setNewAnchor(null)}>
+                  <MenuItem onClick={() => handleNew('farm')}>
+                    <ListItemIcon><AgricultureIcon fontSize="small" /></ListItemIcon>
+                    <ListItemText>{t('actions.addFarm')}</ListItemText>
                   </MenuItem>
-                ))
-              )}
-            </Menu>
+                  <MenuItem onClick={() => handleNew('crop')}>
+                    <ListItemIcon><GrassIcon fontSize="small" /></ListItemIcon>
+                    <ListItemText>{t('actions.addCrop')}</ListItemText>
+                  </MenuItem>
+                  <MenuItem onClick={() => handleNew('activity')}>
+                    <ListItemIcon><EventNoteIcon fontSize="small" /></ListItemIcon>
+                    <ListItemText>{t('actions.addActivity')}</ListItemText>
+                  </MenuItem>
+                </Menu>
+
+                <Tooltip title={t('notifications.title')}>
+                  <IconButton onClick={(e) => setBellAnchor(e.currentTarget)} sx={{ color: '#fff' }}>
+                    <Badge badgeContent={notifications.length} color="error">
+                      <NotificationsIcon />
+                    </Badge>
+                  </IconButton>
+                </Tooltip>
+                <Menu anchorEl={bellAnchor} open={Boolean(bellAnchor)} onClose={() => setBellAnchor(null)}>
+                  <Typography variant="subtitle2" sx={{ px: 2, py: 1, fontWeight: 700 }}>
+                    {t('notifications.title')}
+                  </Typography>
+                  <Divider />
+                  {notifications.length === 0 ? (
+                    <MenuItem disabled sx={{ minWidth: 240 }}>
+                      <ListItemText>{t('notifications.empty')}</ListItemText>
+                    </MenuItem>
+                  ) : (
+                    notifications.slice(0, 8).map((n) => (
+                      <MenuItem key={n.id} onClick={() => { setBellAnchor(null); navigate('/') }} sx={{ minWidth: 240, whiteSpace: 'normal' }}>
+                        <ListItemText primaryTypographyProps={{ variant: 'body2' }}>{n.text}</ListItemText>
+                      </MenuItem>
+                    ))
+                  )}
+                </Menu>
+              </>
+            )}
+
+            {!isAuthenticated && (
+              <>
+                <Button
+                  component={NavLink}
+                  to="/login"
+                  sx={{ color: '#fff', fontWeight: 600 }}
+                >
+                  {t('auth.loginButton')}
+                </Button>
+                <Button
+                  component={NavLink}
+                  to="/signup"
+                  variant="contained"
+                  color="secondary"
+                  sx={{ borderRadius: 5, color: '#1b1b1b', fontWeight: 700 }}
+                >
+                  {t('auth.signupButton')}
+                </Button>
+              </>
+            )}
 
             <Tooltip title={activeLang.native}>
               <IconButton onClick={(e) => setAcctAnchor(e.currentTarget)} sx={{ color: '#fff' }}>
@@ -202,6 +236,17 @@ const AppShell = () => {
               </IconButton>
             </Tooltip>
             <Menu anchorEl={acctAnchor} open={Boolean(acctAnchor)} onClose={() => setAcctAnchor(null)}>
+              {isAuthenticated && user && (
+                <Box sx={{ px: 2, py: 1, minWidth: 200 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+                    {user.displayName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {t(`auth.role.${user.role}`)}
+                  </Typography>
+                </Box>
+              )}
+              {isAuthenticated && <Divider />}
               <Typography variant="caption" sx={{ px: 2, py: 0.5, display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                 <TranslateIcon fontSize="inherit" /> {t('common.language')}
               </Typography>
@@ -216,6 +261,12 @@ const AppShell = () => {
                 <ListItemIcon>{mode === 'light' ? <DarkModeIcon fontSize="small" /> : <LightModeIcon fontSize="small" />}</ListItemIcon>
                 <ListItemText>{mode === 'light' ? t('common.darkMode') : t('common.lightMode')}</ListItemText>
               </MenuItem>
+              {isAuthenticated && (
+                <MenuItem onClick={() => { setAcctAnchor(null); logout(); navigate('/market') }}>
+                  <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
+                  <ListItemText>{t('auth.logout')}</ListItemText>
+                </MenuItem>
+              )}
             </Menu>
           </Box>
         </Toolbar>

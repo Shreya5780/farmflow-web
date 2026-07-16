@@ -1,6 +1,7 @@
 import axios from 'axios'
 import type { FarmPlanService } from '../types'
 import type { Activity, Crop, Farm, WeatherData } from '../../types'
+import { clearAuth, readToken } from '../authToken'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8099/api',
@@ -8,6 +9,32 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+// Attach the Bearer token (if any) to every request.
+api.interceptors.request.use((config) => {
+  const token = readToken()
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// On an expired/invalid session (401 on a non-auth call), drop the stored session
+// and bounce to the login page. Login failures are left for the login form to show.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const url: string = error?.config?.url ?? ''
+    if (status === 401 && !url.includes('/auth/')) {
+      clearAuth()
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.assign('/login')
+      }
+    }
+    return Promise.reject(error)
+  },
+)
 
 const parseDate = (value: string | Date | undefined): Date | undefined => {
   if (!value) return undefined
@@ -45,8 +72,8 @@ export const httpService: FarmPlanService = {
     return response.data
   },
 
-  signup: async (email, password) => {
-    const response = await api.post('/auth/signup', { email, password })
+  signup: async (input) => {
+    const response = await api.post('/auth/signup', input)
     return response.data
   },
 

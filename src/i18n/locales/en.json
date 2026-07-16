@@ -9,7 +9,44 @@
     "crops": "Crops",
     "tasks": "Tasks",
     "weather": "Weather",
-    "reports": "Reports"
+    "reports": "Reports",
+    "market": "Marketplace"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to manage your farm",
+    "loginButton": "Log in",
+    "loginLink": "Log in",
+    "loginError": "Could not sign in. Please check your email and password.",
+    "signupTitle": "Create your account",
+    "signupSubtitle": "Register as a farmer or a customer",
+    "signupButton": "Sign up",
+    "signupLink": "Sign up",
+    "signupError": "Could not create your account. Please try again.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 6 characters",
+    "displayName": "Full name",
+    "phone": "Phone (optional)",
+    "region": "Region (optional)",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "roleFarmer": "Farmer",
+    "roleCustomer": "Customer",
+    "roleFarmerHint": "Manage your farms and crops, and list produce for sale.",
+    "roleCustomerHint": "Browse the marketplace and buy fresh produce from farmers.",
+    "logout": "Log out",
+    "demoHint": "Try the demo: demo@farmflow.app / demo1234",
+    "role": {
+      "FARMER": "Farmer",
+      "CUSTOMER": "Customer",
+      "ADMIN": "Administrator"
+    }
+  },
+  "market": {
+    "title": "FarmPlan Marketplace",
+    "intro": "Buy fresh produce directly from local farmers. Farmers list their crops with prices; customers browse and order. Full listings are coming soon.",
+    "comingSoonTag": "Coming soon"
   },
   "language": {
     "en": "English",
