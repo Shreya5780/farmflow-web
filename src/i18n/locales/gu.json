@@ -11,6 +11,11 @@
     "weather": "હવામાન",
     "reports": "અહેવાલો"
   },
+  "language": {
+    "en": "અંગ્રેજી",
+    "hi": "હિન્દી",
+    "gu": "ગુજરાતી"
+  },
   "common": {
     "language": "ભાષા",
     "darkMode": "ડાર્ક મોડ",
@@ -142,7 +147,16 @@
     "region": "પ્રદેશ",
     "latitude": "અક્ષાંશ",
     "longitude": "રેખાંશ",
+    "location": "સ્થાન",
+    "locationPlaceholder": "શહેર, નગર અથવા વિસ્તાર શોધો…",
+    "locationHelp": "ખેતરના કોઓર્ડિનેટ્સ આપમેળે સેટ કરવા માટે સ્થાન શોધો.",
+    "locationHint": "શોધવા માટે ઓછામાં ઓછા 3 અક્ષર લખો.",
+    "locationNoResults": "કોઈ સ્થાન મળ્યું નથી. બીજી શોધ અજમાવો.",
+    "locationRequired": "સ્થાન શોધો અને પસંદ કરો.",
     "cropName": "પાકનું નામ",
+    "cropNamePlaceholder": "પાક શોધો અથવા લખો…",
+    "varietyPlaceholder": "સૂચવેલી જાત પસંદ કરો અથવા તમારી લખો",
+    "harvestSuggested": "સામાન્ય વૃદ્ધિ સમય પરથી સૂચવેલ — જરૂર હોય તો બદલો.",
     "variety": "જાત",
     "sowDate": "વાવણીની તારીખ",
     "harvestDate": "લણણીની તારીખ",
@@ -194,7 +208,18 @@
     "Wheat": "ઘઉં",
     "Rice": "ચોખા",
     "Tomato": "ટામેટાં",
-    "Mustard": "સરસવ"
+    "Mustard": "સરસવ",
+    "Maize": "મકાઈ",
+    "Onion": "ડુંગળી",
+    "Potato": "બટાટા",
+    "Cotton": "કપાસ",
+    "Sugarcane": "શેરડી",
+    "Soybean": "સોયાબીન",
+    "Chickpea": "ચણા",
+    "Groundnut": "મગફળી",
+    "Sunflower": "સૂરજમુખી",
+    "Bajra": "બાજરી",
+    "Sorghum": "જુવાર"
   },
   "condition": {
     "Clear": "સ્વચ્છ",

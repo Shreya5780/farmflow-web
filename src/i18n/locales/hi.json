@@ -11,6 +11,11 @@
     "weather": "मौसम",
     "reports": "रिपोर्ट"
   },
+  "language": {
+    "en": "अंग्रेज़ी",
+    "hi": "हिन्दी",
+    "gu": "गुजराती"
+  },
   "common": {
     "language": "भाषा",
     "darkMode": "डार्क मोड",
@@ -142,7 +147,16 @@
     "region": "क्षेत्र",
     "latitude": "अक्षांश",
     "longitude": "देशांतर",
+    "location": "स्थान",
+    "locationPlaceholder": "शहर, कस्बा या क्षेत्र खोजें…",
+    "locationHelp": "खेत के निर्देशांक स्वतः सेट करने के लिए कोई स्थान खोजें।",
+    "locationHint": "खोजने के लिए कम से कम 3 अक्षर लिखें।",
+    "locationNoResults": "कोई स्थान नहीं मिला। कोई अन्य खोज आज़माएँ।",
+    "locationRequired": "कोई स्थान खोजें और चुनें।",
     "cropName": "फ़सल का नाम",
+    "cropNamePlaceholder": "फ़सल खोजें या लिखें…",
+    "varietyPlaceholder": "सुझाई गई किस्म चुनें या अपनी लिखें",
+    "harvestSuggested": "सामान्य वृद्धि अवधि से सुझाया गया — आवश्यकता हो तो बदलें।",
     "variety": "किस्म",
     "sowDate": "बुवाई की तारीख़",
     "harvestDate": "कटाई की तारीख़",
@@ -194,7 +208,18 @@
     "Wheat": "गेहूँ",
     "Rice": "चावल",
     "Tomato": "टमाटर",
-    "Mustard": "सरसों"
+    "Mustard": "सरसों",
+    "Maize": "मक्का",
+    "Onion": "प्याज़",
+    "Potato": "आलू",
+    "Cotton": "कपास",
+    "Sugarcane": "गन्ना",
+    "Soybean": "सोयाबीन",
+    "Chickpea": "चना",
+    "Groundnut": "मूँगफली",
+    "Sunflower": "सूरजमुखी",
+    "Bajra": "बाजरा",
+    "Sorghum": "ज्वार"
   },
   "condition": {
     "Clear": "साफ़",

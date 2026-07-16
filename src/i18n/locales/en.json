@@ -11,6 +11,11 @@
     "weather": "Weather",
     "reports": "Reports"
   },
+  "language": {
+    "en": "English",
+    "hi": "Hindi",
+    "gu": "Gujarati"
+  },
   "common": {
     "language": "Language",
     "darkMode": "Dark mode",
@@ -142,7 +147,16 @@
     "region": "Region",
     "latitude": "Latitude",
     "longitude": "Longitude",
+    "location": "Location",
+    "locationPlaceholder": "Search a city, town, or area…",
+    "locationHelp": "Search a place to set the farm's coordinates automatically.",
+    "locationHint": "Type at least 3 letters to search.",
+    "locationNoResults": "No places found. Try a different search.",
+    "locationRequired": "Search and select a location.",
     "cropName": "Crop name",
+    "cropNamePlaceholder": "Search or type a crop…",
+    "varietyPlaceholder": "Pick a suggested variety or type your own",
+    "harvestSuggested": "Suggested from typical growing time — adjust if needed.",
     "variety": "Variety",
     "sowDate": "Sow date",
     "harvestDate": "Harvest date",
@@ -194,7 +208,18 @@
     "Wheat": "Wheat",
     "Rice": "Rice",
     "Tomato": "Tomato",
-    "Mustard": "Mustard"
+    "Mustard": "Mustard",
+    "Maize": "Maize",
+    "Onion": "Onion",
+    "Potato": "Potato",
+    "Cotton": "Cotton",
+    "Sugarcane": "Sugarcane",
+    "Soybean": "Soybean",
+    "Chickpea": "Chickpea",
+    "Groundnut": "Groundnut",
+    "Sunflower": "Sunflower",
+    "Bajra": "Bajra",
+    "Sorghum": "Sorghum"
   },
   "condition": {
     "Clear": "Clear",

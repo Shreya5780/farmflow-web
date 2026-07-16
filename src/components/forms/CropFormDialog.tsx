@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Dialog,
   DialogTitle,
@@ -12,13 +12,15 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Autocomplete,
   CircularProgress,
 } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../services/api'
 import type { Crop, Farm } from '../../types'
 import { parseApiError } from '../../utils/apiError'
-import { formatDate } from '../../utils/date'
+import { formatDate, addDays } from '../../utils/date'
+import { CROP_NAMES, findCrop } from '../../data/cropCatalog'
 
 interface CropFormDialogProps {
   open: boolean
@@ -35,8 +37,12 @@ type FieldKey = 'farmId' | 'name' | 'variety' | 'sowDate' | 'expectedHarvestDate
 type Errors = Partial<Record<FieldKey, string>>
 
 const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: CropFormDialogProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isEdit = Boolean(crop)
+
+  // Crop names are stored canonically in English (matching the i18n keys and the
+  // catalog), but shown to the user in the active language.
+  const cropLabel = (name: string) => t(`cropName.${name}`, { defaultValue: name })
 
   const [values, setValues] = useState({
     farmId: '',
@@ -46,6 +52,9 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
     expectedHarvestDate: '',
     estimatedYield: '',
   })
+  // Whether the harvest date was auto-suggested (so we can safely re-suggest)
+  // vs. explicitly edited by the user (which we must never overwrite).
+  const [harvestAuto, setHarvestAuto] = useState(true)
   const [errors, setErrors] = useState<Errors>({})
   const [apiError, setApiError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -71,6 +80,8 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
             estimatedYield: '',
           },
     )
+    // In edit mode the existing harvest date is user-owned; in create mode we may auto-suggest.
+    setHarvestAuto(!crop)
     setErrors({})
     setApiError(null)
   }, [open, crop, defaultFarmId, farms])
@@ -78,6 +89,48 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
   const set = (key: FieldKey, value: string) => {
     setValues((v) => ({ ...v, [key]: value }))
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
+  }
+
+  const catalogEntry = useMemo(() => findCrop(values.name), [values.name])
+  const varietyOptions = catalogEntry?.varieties ?? []
+
+  // Map a localized crop label back to its canonical English name, so that typing
+  // (rather than picking from the list) still resolves to a catalog entry.
+  const localizedToCanonical = useMemo(() => {
+    const map = new Map<string, string>()
+    CROP_NAMES.forEach((name) => map.set(cropLabel(name).toLowerCase(), name))
+    return map
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i18n.language])
+  const resolveCrop = (input: string) =>
+    localizedToCanonical.get(input.trim().toLowerCase()) ?? input
+
+  // What the input field shows: the localized label for catalog crops, or the raw
+  // free-text value otherwise.
+  const nameInput = catalogEntry ? cropLabel(values.name) : values.name
+
+  // Suggest a harvest date = sow date + the crop's typical growing days, but only
+  // while the user hasn't manually set one.
+  const suggestHarvest = (name: string, sowDate: string) => {
+    const entry = findCrop(name)
+    if (!entry || !sowDate) return
+    setValues((v) => {
+      if (!harvestAuto) return v
+      const suggested = formatDate(addDays(new Date(sowDate), entry.daysToHarvest))
+      return { ...v, expectedHarvestDate: suggested }
+    })
+    setErrors((e) => ({ ...e, expectedHarvestDate: undefined }))
+  }
+
+  const handleNameChange = (name: string) => {
+    setValues((v) => ({ ...v, name }))
+    if (errors.name) setErrors((e) => ({ ...e, name: undefined }))
+    suggestHarvest(name, values.sowDate)
+  }
+
+  const handleSowDateChange = (sowDate: string) => {
+    set('sowDate', sowDate)
+    suggestHarvest(values.name, sowDate)
   }
 
   const validate = (): Errors => {
@@ -153,28 +206,68 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
               ))}
             </Select>
           </FormControl>
-          <TextField
-            label={t('forms.cropName')}
-            value={values.name}
-            onChange={(e) => set('name', e.target.value)}
-            error={Boolean(errors.name)}
-            helperText={errors.name}
-            fullWidth
+
+          <Autocomplete
+            freeSolo
+            options={CROP_NAMES}
+            value={values.name || null}
+            inputValue={nameInput}
+            getOptionLabel={(opt) => (typeof opt === 'string' ? cropLabel(opt) : '')}
+            isOptionEqualToValue={(opt, val) => opt === val}
+            onChange={(_, v) =>
+              handleNameChange(typeof v === 'string' ? resolveCrop(v) : v ?? '')
+            }
+            onInputChange={(_, v, reason) => {
+              if (reason === 'input') handleNameChange(resolveCrop(v))
+            }}
+            filterOptions={(opts, state) => {
+              const q = state.inputValue.trim().toLowerCase()
+              if (!q) return opts
+              return opts.filter(
+                (o) => o.toLowerCase().includes(q) || cropLabel(o).toLowerCase().includes(q),
+              )
+            }}
+            renderOption={(props, opt) => (
+              <li {...props} key={opt}>
+                {cropLabel(opt)}
+              </li>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={t('forms.cropName')}
+                placeholder={t('forms.cropNamePlaceholder')}
+                error={Boolean(errors.name)}
+                helperText={errors.name}
+                fullWidth
+              />
+            )}
           />
-          <TextField
-            label={t('forms.variety')}
+
+          <Autocomplete
+            freeSolo
+            options={varietyOptions}
             value={values.variety}
-            onChange={(e) => set('variety', e.target.value)}
-            error={Boolean(errors.variety)}
-            helperText={errors.variety}
-            fullWidth
+            inputValue={values.variety}
+            onInputChange={(_, v) => set('variety', v)}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={t('forms.variety')}
+                placeholder={varietyOptions.length ? t('forms.varietyPlaceholder') : undefined}
+                error={Boolean(errors.variety)}
+                helperText={errors.variety}
+                fullWidth
+              />
+            )}
           />
+
           <Stack direction="row" spacing={2}>
             <TextField
               label={t('forms.sowDate')}
               type="date"
               value={values.sowDate}
-              onChange={(e) => set('sowDate', e.target.value)}
+              onChange={(e) => handleSowDateChange(e.target.value)}
               error={Boolean(errors.sowDate)}
               helperText={errors.sowDate}
               fullWidth
@@ -184,13 +277,22 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
               label={t('forms.harvestDate')}
               type="date"
               value={values.expectedHarvestDate}
-              onChange={(e) => set('expectedHarvestDate', e.target.value)}
+              onChange={(e) => {
+                setHarvestAuto(false) // user took control of the harvest date
+                set('expectedHarvestDate', e.target.value)
+              }}
               error={Boolean(errors.expectedHarvestDate)}
-              helperText={errors.expectedHarvestDate}
+              helperText={
+                errors.expectedHarvestDate ??
+                (harvestAuto && values.expectedHarvestDate && catalogEntry
+                  ? t('forms.harvestSuggested')
+                  : undefined)
+              }
               fullWidth
               InputLabelProps={{ shrink: true }}
             />
           </Stack>
+
           <TextField
             label={t('forms.estimatedYield')}
             type="number"

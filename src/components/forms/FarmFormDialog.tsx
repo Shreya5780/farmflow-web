@@ -8,12 +8,16 @@ import {
   Button,
   Stack,
   Alert,
+  Typography,
   CircularProgress,
 } from '@mui/material'
+import { Place as PlaceIcon } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../services/api'
 import type { Farm } from '../../types'
 import { parseApiError } from '../../utils/apiError'
+import LocationSearch from './LocationSearch'
+import type { GeoResult } from '../../utils/geocoding'
 
 interface FarmFormDialogProps {
   open: boolean
@@ -23,7 +27,7 @@ interface FarmFormDialogProps {
   onSaved: (message: string) => void
 }
 
-type Errors = Partial<Record<'name' | 'region' | 'latitude' | 'longitude', string>>
+type Errors = Partial<Record<'name' | 'region' | 'location', string>>
 
 const EMPTY = { name: '', region: '', latitude: '', longitude: '' }
 
@@ -55,27 +59,26 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
 
   const set = (key: keyof typeof EMPTY, value: string) => {
     setValues((v) => ({ ...v, [key]: value }))
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
   }
+
+  // When a place is picked, fill coordinates (and region, if the search knows it).
+  const handleLocationSelect = (result: GeoResult) => {
+    setValues((v) => ({
+      ...v,
+      latitude: String(result.latitude),
+      longitude: String(result.longitude),
+      region: result.region || v.region,
+    }))
+    setErrors((e) => ({ ...e, location: undefined }))
+  }
+
+  const hasCoords = values.latitude !== '' && values.longitude !== ''
 
   const validate = (): Errors => {
     const next: Errors = {}
     if (!values.name.trim()) next.name = t('forms.required')
+    if (!hasCoords) next.location = t('forms.locationRequired')
     if (!values.region.trim()) next.region = t('forms.required')
-
-    if (!values.latitude.trim()) next.latitude = t('forms.required')
-    else {
-      const lat = Number(values.latitude)
-      if (Number.isNaN(lat)) next.latitude = t('forms.invalidNumber')
-      else if (lat < -90 || lat > 90) next.latitude = t('forms.latRange')
-    }
-
-    if (!values.longitude.trim()) next.longitude = t('forms.required')
-    else {
-      const lon = Number(values.longitude)
-      if (Number.isNaN(lon)) next.longitude = t('forms.invalidNumber')
-      else if (lon < -180 || lon > 180) next.longitude = t('forms.lonRange')
-    }
     return next
   }
 
@@ -104,9 +107,14 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
     } catch (err) {
       const parsed = parseApiError(err, t(isEdit ? 'forms.updateFarmError' : 'forms.createFarmError'))
       setApiError(parsed.message)
-      if (Object.keys(parsed.fieldErrors).length > 0) {
-        setErrors((e) => ({ ...e, ...parsed.fieldErrors }))
-      }
+      // Backend reports coordinate problems on latitude/longitude fields.
+      const coordMsg = parsed.fieldErrors.latitude || parsed.fieldErrors.longitude
+      setErrors((e) => ({
+        ...e,
+        name: parsed.fieldErrors.name ?? e.name,
+        region: parsed.fieldErrors.region ?? e.region,
+        location: coordMsg ?? e.location,
+      }))
     } finally {
       setSubmitting(false)
     }
@@ -126,6 +134,24 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
             fullWidth
             autoFocus
           />
+
+          <LocationSearch
+            onSelect={handleLocationSelect}
+            error={Boolean(errors.location)}
+            helperText={errors.location ?? t('forms.locationHelp')}
+          />
+
+          {hasCoords && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: -1 }}
+            >
+              <PlaceIcon sx={{ fontSize: 14 }} />
+              {Number(values.latitude).toFixed(4)}, {Number(values.longitude).toFixed(4)}
+            </Typography>
+          )}
+
           <TextField
             label={t('forms.region')}
             value={values.region}
@@ -134,24 +160,7 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
             helperText={errors.region}
             fullWidth
           />
-          <TextField
-            label={t('forms.latitude')}
-            value={values.latitude}
-            onChange={(e) => set('latitude', e.target.value)}
-            error={Boolean(errors.latitude)}
-            helperText={errors.latitude}
-            fullWidth
-            type="number"
-          />
-          <TextField
-            label={t('forms.longitude')}
-            value={values.longitude}
-            onChange={(e) => set('longitude', e.target.value)}
-            error={Boolean(errors.longitude)}
-            helperText={errors.longitude}
-            fullWidth
-            type="number"
-          />
+
           {apiError && <Alert severity="error">{apiError}</Alert>}
         </Stack>
       </DialogContent>
