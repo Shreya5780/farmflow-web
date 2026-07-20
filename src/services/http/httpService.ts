@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { FarmPlanService } from '../types'
-import type { Activity, Crop, Farm, WeatherData } from '../../types'
+import type { Activity, Crop, Farm, MarketListing, WeatherData } from '../../types'
 import { clearAuth, readToken } from '../authToken'
 
 const api = axios.create({
@@ -74,6 +74,13 @@ export const httpService: FarmPlanService = {
 
   signup: async (input) => {
     const response = await api.post('/auth/signup', input)
+    return response.data
+  },
+
+  getMarketListings: async (filters) => {
+    const response = await api.get<MarketListing[]>('/market/listings', {
+      params: { q: filters?.q || undefined, region: filters?.region || undefined },
+    })
     return response.data
   },
 

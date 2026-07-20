@@ -1,8 +1,11 @@
-import type { Activity, AuthResult, Crop, Farm, SignupInput, WeatherData } from '../types'
+import type { Activity, AuthResult, Crop, Farm, MarketListing, SignupInput, WeatherData } from '../types'
 
 export interface FarmPlanService {
   login(email: string, password: string): Promise<AuthResult>
   signup(input: SignupInput): Promise<AuthResult>
+
+  /** Public marketplace listings; optional case-insensitive name/region filters. */
+  getMarketListings(filters?: { q?: string; region?: string }): Promise<MarketListing[]>
 
   listFarms(): Promise<Farm[]>
   createFarm(input: Omit<Farm, 'id' | 'createdAt' | 'userId'>): Promise<Farm>
