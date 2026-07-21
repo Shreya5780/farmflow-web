@@ -19,11 +19,17 @@ import {
   Person as PersonIcon,
   Phone as PhoneIcon,
   Email as EmailIcon,
+  LocalShipping as DeliveryIcon,
+  ShoppingBasket as PickupIcon,
+  Event as EventIcon,
 } from '@mui/icons-material'
 import { api } from '../services/api'
 import type { Order, OrderStatus } from '../types'
 import { orderStatusColor } from '../utils/orderStatus'
+import { computeOrderPrice, formatCurrency } from '../utils/orderPricing'
+import { estimateDeliveryCharge } from '../utils/delivery'
 import { parseApiError } from '../utils/apiError'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 const IncomingOrdersPage = () => {
   const { t } = useTranslation()
@@ -32,6 +38,8 @@ const IncomingOrdersPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  // An accept that would oversell the listing, held back for confirmation.
+  const [pendingAccept, setPendingAccept] = useState<Order | null>(null)
 
   useEffect(() => {
     let active = true
@@ -58,12 +66,32 @@ const IncomingOrdersPage = () => {
     setBusyId(order.id)
     try {
       const updated = await api.updateOrderStatus(order.id, status)
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id === updated.id) return updated
+          // Accepting draws down stock — reflect the new level on every other order
+          // for the same crop immediately, without a manual refresh.
+          if (updated.availableQuantity != null && o.cropId === updated.cropId) {
+            return { ...o, availableQuantity: updated.availableQuantity }
+          }
+          return o
+        }),
+      )
       setToast(t(`orders.toast.${status}`))
     } catch (err) {
       setToast(parseApiError(err, t('orders.updateError')).message)
     } finally {
       setBusyId(null)
+    }
+  }
+
+  // Accepting decrements stock, so warn first when the order asks for more than is
+  // currently available (e.g. several pending orders competing for the same stock).
+  const requestAccept = (order: Order) => {
+    if (order.availableQuantity != null && order.quantity > order.availableQuantity) {
+      setPendingAccept(order)
+    } else {
+      changeStatus(order, 'ACCEPTED')
     }
   }
 
@@ -88,6 +116,9 @@ const IncomingOrdersPage = () => {
         <Stack spacing={2}>
           {orders.map((o) => {
             const busy = busyId === o.id
+            const delivery =
+              o.fulfillmentMethod === 'PICKUP' ? 0 : estimateDeliveryCharge(o.region, o.deliveryRegion)
+            const price = computeOrderPrice(o.quantity, o.pricePerUnit, delivery)
             return (
               <Card key={o.id} variant="outlined" sx={{ borderRadius: 3 }}>
                 <CardContent>
@@ -99,12 +130,49 @@ const IncomingOrdersPage = () => {
                     <Chip label={t(`orders.status.${o.status}`)} color={orderStatusColor(o.status)} size="small" />
                   </Stack>
 
-                  <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, mb: 0.5 }}>
                     {t('orders.quantityLine', { qty: o.quantity, unit: o.unit ?? '' })}
                     {o.pricePerUnit != null ? ` · ₹${o.pricePerUnit}${o.unit ? ` / ${o.unit}` : ''}` : ''}
                   </Typography>
 
+                  {o.availableQuantity != null && (o.status === 'PENDING' || o.status === 'ACCEPTED') && (
+                    <Typography
+                      variant="body2"
+                      sx={{ mb: 1, fontWeight: 600 }}
+                      color={o.quantity > o.availableQuantity ? 'error.main' : 'success.main'}
+                    >
+                      {t('orders.availableNow', { qty: o.availableQuantity, unit: o.unit ?? '' })}
+                      {o.quantity > o.availableQuantity ? ` — ${t('orders.exceedsStock')}` : ''}
+                    </Typography>
+                  )}
+
                   <Stack spacing={0.5} sx={{ color: 'text.secondary' }}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      {o.fulfillmentMethod === 'PICKUP' ? (
+                        <PickupIcon fontSize="small" />
+                      ) : (
+                        <DeliveryIcon fontSize="small" />
+                      )}
+                      <Typography variant="body2">
+                        {t(`orders.${o.fulfillmentMethod === 'PICKUP' ? 'pickup' : 'delivery'}`)}
+                        {o.fulfillmentMethod !== 'PICKUP' && o.deliveryRegion
+                          ? ` · ${o.deliveryRegion}`
+                          : ''}
+                      </Typography>
+                    </Stack>
+                    {o.deliveryAddress && (
+                      <Typography variant="body2" sx={{ pl: 3.5 }}>
+                        {o.deliveryAddress}
+                      </Typography>
+                    )}
+                    {o.preferredDate && (
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <EventIcon fontSize="small" />
+                        <Typography variant="body2">
+                          {t('orders.preferredOn', { date: o.preferredDate.toLocaleDateString() })}
+                        </Typography>
+                      </Stack>
+                    )}
                     {o.customerName && (
                       <Stack direction="row" spacing={1} alignItems="center">
                         <PersonIcon fontSize="small" />
@@ -124,6 +192,18 @@ const IncomingOrdersPage = () => {
                       </Stack>
                     )}
                   </Stack>
+
+                  {price && (
+                    <Stack spacing={0.25} sx={{ mt: 1 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        {t('orders.deliveryCharge')}:{' '}
+                        {price.delivery === 0 ? t('orders.free') : formatCurrency(price.delivery)}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {t('orders.estimatedTotal')}: {formatCurrency(price.total)}
+                      </Typography>
+                    </Stack>
+                  )}
 
                   {o.message && (
                     <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic' }}>
@@ -149,7 +229,7 @@ const IncomingOrdersPage = () => {
                             <Button
                               variant="contained"
                               disabled={busy}
-                              onClick={() => changeStatus(o, 'ACCEPTED')}
+                              onClick={() => requestAccept(o)}
                             >
                               {t('orders.accept')}
                             </Button>
@@ -174,6 +254,23 @@ const IncomingOrdersPage = () => {
           })}
         </Stack>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingAccept)}
+        title={t('orders.oversellTitle')}
+        message={t('orders.oversellMsg', {
+          available: pendingAccept?.availableQuantity ?? 0,
+          requested: pendingAccept?.quantity ?? 0,
+          unit: pendingAccept?.unit ?? '',
+        })}
+        confirmLabel={t('orders.acceptAnyway')}
+        onCancel={() => setPendingAccept(null)}
+        onConfirm={async () => {
+          const order = pendingAccept
+          setPendingAccept(null)
+          if (order) await changeStatus(order, 'ACCEPTED')
+        }}
+      />
 
       <Snackbar
         open={Boolean(toast)}

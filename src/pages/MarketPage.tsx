@@ -179,7 +179,11 @@ const MarketPage = () => {
               </CardContent>
               <Divider />
               <Box sx={{ p: 1.5 }}>
-                {isAuthenticated && !canOrder ? (
+                {l.quantityAvailable === 0 ? (
+                  <Button fullWidth variant="outlined" color="error" disabled>
+                    {t('orders.soldOut')}
+                  </Button>
+                ) : isAuthenticated && !canOrder ? (
                   // Farmers/admins can see listings but ordering is a customer action.
                   <Button fullWidth variant="outlined" disabled>
                     {t('orders.customersOnly')}

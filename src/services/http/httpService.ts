@@ -68,6 +68,7 @@ const parseWeather = (data: any): WeatherData => ({
 
 const parseOrder = (data: any): Order => ({
   ...data,
+  preferredDate: parseDate(data.preferredDate),
   createdAt: parseDate(data.createdAt) as Date,
   updatedAt: parseDate(data.updatedAt) as Date,
 })

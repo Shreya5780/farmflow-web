@@ -71,6 +71,7 @@ export interface MarketListing {
 }
 
 export type OrderStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'FULFILLED';
+export type FulfillmentMethod = 'DELIVERY' | 'PICKUP';
 
 /** A customer order placed against a marketplace listing (GET /api/orders/*). */
 export interface Order {
@@ -81,8 +82,14 @@ export interface Order {
   unit?: string;
   pricePerUnit?: number;
   quantity: number;
+  /** The listing's current available quantity (may differ from when the order was placed). */
+  availableQuantity?: number;
   message?: string;
   contactPhone?: string;
+  fulfillmentMethod?: FulfillmentMethod;
+  deliveryRegion?: string;
+  deliveryAddress?: string;
+  preferredDate?: Date;
   status: OrderStatus;
   farmName?: string;
   region?: string;
@@ -99,6 +106,11 @@ export interface CreateOrderInput {
   quantity: number;
   message?: string;
   contactPhone?: string;
+  fulfillmentMethod?: FulfillmentMethod;
+  deliveryRegion?: string;
+  deliveryAddress?: string;
+  /** ISO date string (yyyy-MM-dd) for the preferred pickup day. */
+  preferredDate?: string;
 }
 
 /** A user as shown in the admin console (GET /api/admin/users). */

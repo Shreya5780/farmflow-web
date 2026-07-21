@@ -62,8 +62,13 @@ export const mockService: FarmPlanService = {
       unit: crop?.unit,
       pricePerUnit: crop?.pricePerUnit,
       quantity: input.quantity,
+      availableQuantity: crop?.quantityAvailable,
       message: input.message,
       contactPhone: input.contactPhone,
+      fulfillmentMethod: input.fulfillmentMethod ?? 'DELIVERY',
+      deliveryRegion: input.deliveryRegion,
+      deliveryAddress: input.deliveryAddress,
+      preferredDate: input.preferredDate ? new Date(input.preferredDate) : undefined,
       status: 'PENDING',
       farmName: farm?.name,
       region: farm?.region,
@@ -88,7 +93,21 @@ export const mockService: FarmPlanService = {
   updateOrderStatus: async (id, status) => {
     const index = mockOrders.findIndex((o) => o.id === id)
     if (index === -1) throw new Error('Order not found')
-    mockOrders[index] = { ...mockOrders[index], status, updatedAt: new Date() }
+    const existing = mockOrders[index]
+    // Accepting draws down the listing's stock the first time.
+    if (status === 'ACCEPTED' && existing.status !== 'ACCEPTED') {
+      const crop = mockCrops.find((c) => c.id === existing.cropId)
+      if (crop && crop.quantityAvailable != null) {
+        crop.quantityAvailable = Math.max(0, crop.quantityAvailable - existing.quantity)
+      }
+    }
+    const crop = mockCrops.find((c) => c.id === existing.cropId)
+    mockOrders[index] = {
+      ...existing,
+      status,
+      availableQuantity: crop?.quantityAvailable,
+      updatedAt: new Date(),
+    }
     return Promise.resolve(clone(mockOrders[index]))
   },
 
