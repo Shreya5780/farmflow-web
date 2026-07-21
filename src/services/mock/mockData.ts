@@ -33,6 +33,11 @@ export const mockCrops: Crop[] = [
     variety: 'HD2967',
     estimatedYield: 50,
     createdAt: new Date(2024, 0, 1),
+    forSale: true,
+    pricePerUnit: 28,
+    unit: 'kg',
+    quantityAvailable: 200,
+    saleNote: 'Freshly harvested, available now.',
   },
   {
     id: 'crop-002',
@@ -43,6 +48,10 @@ export const mockCrops: Crop[] = [
     variety: 'Basmati',
     estimatedYield: 60,
     createdAt: new Date(2024, 0, 1),
+    forSale: true,
+    pricePerUnit: 45,
+    unit: 'kg',
+    quantityAvailable: 150,
   },
   {
     id: 'crop-003',

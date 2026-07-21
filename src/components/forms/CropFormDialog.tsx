@@ -14,6 +14,11 @@ import {
   MenuItem,
   Autocomplete,
   CircularProgress,
+  Switch,
+  FormControlLabel,
+  Divider,
+  Typography,
+  InputAdornment,
 } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../services/api'
@@ -33,7 +38,15 @@ interface CropFormDialogProps {
   onSaved: (message: string) => void
 }
 
-type FieldKey = 'farmId' | 'name' | 'variety' | 'sowDate' | 'expectedHarvestDate' | 'estimatedYield'
+type FieldKey =
+  | 'farmId'
+  | 'name'
+  | 'variety'
+  | 'sowDate'
+  | 'expectedHarvestDate'
+  | 'estimatedYield'
+  | 'pricePerUnit'
+  | 'quantityAvailable'
 type Errors = Partial<Record<FieldKey, string>>
 
 const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: CropFormDialogProps) => {
@@ -51,6 +64,11 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
     sowDate: '',
     expectedHarvestDate: '',
     estimatedYield: '',
+    forSale: false,
+    pricePerUnit: '',
+    unit: 'kg',
+    quantityAvailable: '',
+    saleNote: '',
   })
   // Whether the harvest date was auto-suggested (so we can safely re-suggest)
   // vs. explicitly edited by the user (which we must never overwrite).
@@ -70,6 +88,11 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
             sowDate: formatDate(crop.sowDate),
             expectedHarvestDate: formatDate(crop.expectedHarvestDate),
             estimatedYield: crop.estimatedYield != null ? String(crop.estimatedYield) : '',
+            forSale: crop.forSale ?? false,
+            pricePerUnit: crop.pricePerUnit != null ? String(crop.pricePerUnit) : '',
+            unit: crop.unit ?? 'kg',
+            quantityAvailable: crop.quantityAvailable != null ? String(crop.quantityAvailable) : '',
+            saleNote: crop.saleNote ?? '',
           }
         : {
             farmId: defaultFarmId ?? farms[0]?.id ?? '',
@@ -78,6 +101,11 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
             sowDate: '',
             expectedHarvestDate: '',
             estimatedYield: '',
+            forSale: false,
+            pricePerUnit: '',
+            unit: 'kg',
+            quantityAvailable: '',
+            saleNote: '',
           },
     )
     // In edit mode the existing harvest date is user-owned; in create mode we may auto-suggest.
@@ -150,6 +178,21 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
       if (Number.isNaN(y)) next.estimatedYield = t('forms.invalidNumber')
       else if (y <= 0) next.estimatedYield = t('forms.yieldPositive')
     }
+    // Sale fields are only required (and validated) when the crop is listed for sale.
+    if (values.forSale) {
+      if (!values.pricePerUnit.trim()) {
+        next.pricePerUnit = t('forms.required')
+      } else {
+        const p = Number(values.pricePerUnit)
+        if (Number.isNaN(p)) next.pricePerUnit = t('forms.invalidNumber')
+        else if (p <= 0) next.pricePerUnit = t('forms.pricePositive')
+      }
+      if (values.quantityAvailable.trim()) {
+        const qy = Number(values.quantityAvailable)
+        if (Number.isNaN(qy)) next.quantityAvailable = t('forms.invalidNumber')
+        else if (qy < 0) next.quantityAvailable = t('forms.quantityNonNegative')
+      }
+    }
     return next
   }
 
@@ -167,6 +210,12 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
       sowDate: new Date(values.sowDate),
       expectedHarvestDate: new Date(values.expectedHarvestDate),
       estimatedYield: Number(values.estimatedYield),
+      forSale: values.forSale,
+      pricePerUnit: values.forSale && values.pricePerUnit ? Number(values.pricePerUnit) : undefined,
+      unit: values.forSale ? values.unit : undefined,
+      quantityAvailable:
+        values.forSale && values.quantityAvailable ? Number(values.quantityAvailable) : undefined,
+      saleNote: values.forSale ? values.saleNote.trim() || undefined : undefined,
     }
     try {
       if (crop) {
@@ -302,6 +351,67 @@ const CropFormDialog = ({ open, farms, crop, defaultFarmId, onClose, onSaved }: 
             helperText={errors.estimatedYield}
             fullWidth
           />
+
+          <Divider textAlign="left">
+            <Typography variant="caption" color="text.secondary">
+              {t('forms.marketplaceSection')}
+            </Typography>
+          </Divider>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={values.forSale}
+                onChange={(e) => setValues((v) => ({ ...v, forSale: e.target.checked }))}
+              />
+            }
+            label={t('forms.listForSale')}
+          />
+          {values.forSale && (
+            <>
+              <Stack direction="row" spacing={2}>
+                <TextField
+                  label={t('forms.pricePerUnit')}
+                  type="number"
+                  value={values.pricePerUnit}
+                  onChange={(e) => set('pricePerUnit', e.target.value)}
+                  error={Boolean(errors.pricePerUnit)}
+                  helperText={errors.pricePerUnit}
+                  fullWidth
+                  InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
+                />
+                <FormControl fullWidth>
+                  <InputLabel id="crop-unit-label">{t('forms.unit')}</InputLabel>
+                  <Select
+                    labelId="crop-unit-label"
+                    label={t('forms.unit')}
+                    value={values.unit}
+                    onChange={(e) => setValues((v) => ({ ...v, unit: e.target.value }))}
+                  >
+                    <MenuItem value="kg">{t('forms.unitKg')}</MenuItem>
+                    <MenuItem value="quintal">{t('forms.unitQuintal')}</MenuItem>
+                    <MenuItem value="ton">{t('forms.unitTon')}</MenuItem>
+                  </Select>
+                </FormControl>
+              </Stack>
+              <TextField
+                label={t('forms.quantityAvailable')}
+                type="number"
+                value={values.quantityAvailable}
+                onChange={(e) => set('quantityAvailable', e.target.value)}
+                error={Boolean(errors.quantityAvailable)}
+                helperText={errors.quantityAvailable}
+                fullWidth
+              />
+              <TextField
+                label={t('forms.saleNote')}
+                value={values.saleNote}
+                onChange={(e) => setValues((v) => ({ ...v, saleNote: e.target.value }))}
+                fullWidth
+                multiline
+                minRows={2}
+              />
+            </>
+          )}
           {apiError && <Alert severity="error">{apiError}</Alert>}
         </Stack>
       </DialogContent>

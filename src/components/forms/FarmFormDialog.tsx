@@ -17,7 +17,8 @@ import { api } from '../../services/api'
 import type { Farm } from '../../types'
 import { parseApiError } from '../../utils/apiError'
 import LocationSearch from './LocationSearch'
-import type { GeoResult } from '../../utils/geocoding'
+import LocationPicker from './LocationPicker'
+import { reversePlace, type GeoResult } from '../../utils/geocoding'
 
 interface FarmFormDialogProps {
   open: boolean
@@ -61,7 +62,7 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
     setValues((v) => ({ ...v, [key]: value }))
   }
 
-  // When a place is picked, fill coordinates (and region, if the search knows it).
+  // When a place is picked from search, fill coordinates (and region, if known).
   const handleLocationSelect = (result: GeoResult) => {
     setValues((v) => ({
       ...v,
@@ -70,6 +71,22 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
       region: result.region || v.region,
     }))
     setErrors((e) => ({ ...e, location: undefined }))
+  }
+
+  // When the user drops/drags a pin on the map, set coordinates immediately and
+  // reverse-geocode to auto-fill the region (only if it's still empty).
+  const handleMapPick = async (lat: number, lng: number) => {
+    setValues((v) => ({ ...v, latitude: String(lat), longitude: String(lng) }))
+    setErrors((e) => ({ ...e, location: undefined }))
+    try {
+      const result = await reversePlace(lat, lng)
+      // The pin is authoritative, so refresh the region to match the pinned point.
+      if (result.region) {
+        setValues((v) => ({ ...v, region: result.region }))
+      }
+    } catch {
+      // Reverse lookup is best-effort; the pinned coordinates are what matter.
+    }
   }
 
   const hasCoords = values.latitude !== '' && values.longitude !== ''
@@ -139,6 +156,15 @@ const FarmFormDialog = ({ open, farm, onClose, onSaved }: FarmFormDialogProps) =
             onSelect={handleLocationSelect}
             error={Boolean(errors.location)}
             helperText={errors.location ?? t('forms.locationHelp')}
+          />
+
+          <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+            {t('forms.pinHint')}
+          </Typography>
+          <LocationPicker
+            lat={hasCoords ? Number(values.latitude) : undefined}
+            lng={hasCoords ? Number(values.longitude) : undefined}
+            onPick={handleMapPick}
           />
 
           {hasCoords && (

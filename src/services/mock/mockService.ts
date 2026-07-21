@@ -22,6 +22,31 @@ export const mockService: FarmPlanService = {
     })
   },
 
+  getMarketListings: async (filters) => {
+    const q = filters?.q?.trim().toLowerCase()
+    const region = filters?.region?.trim().toLowerCase()
+    const listings = mockCrops
+      .filter((crop) => crop.forSale)
+      .map((crop) => {
+        const farm = mockFarms.find((f) => f.id === crop.farmId)
+        return {
+          cropId: crop.id,
+          name: crop.name,
+          variety: crop.variety,
+          pricePerUnit: crop.pricePerUnit,
+          unit: crop.unit,
+          quantityAvailable: crop.quantityAvailable,
+          saleNote: crop.saleNote,
+          farmName: farm?.name,
+          farmerName: 'Demo Farmer',
+          region: farm?.region,
+        }
+      })
+      .filter((l) => !q || l.name.toLowerCase().includes(q))
+      .filter((l) => !region || (l.region ?? '').toLowerCase().includes(region))
+    return Promise.resolve(clone(listings))
+  },
+
   listFarms: async () => {
     return Promise.resolve(clone(mockFarms))
   },

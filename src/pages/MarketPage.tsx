@@ -1,55 +1,177 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Chip, Container, Paper, Stack, Typography } from '@mui/material'
-import { Storefront as StorefrontIcon } from '@mui/icons-material'
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Container,
+  Divider,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import {
+  Storefront as StorefrontIcon,
+  Person as PersonIcon,
+  Place as PlaceIcon,
+  Inventory2 as InventoryIcon,
+} from '@mui/icons-material'
+import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import type { MarketListing } from '../types'
 
-/**
- * Public marketplace landing. Anyone (logged in or not) can view it. The real
- * crop-for-sale listings are built in Phase 2; for now it explains the app and
- * points visitors to register, so nobody hits a blank screen.
- */
 const MarketPage = () => {
   const { t } = useTranslation()
   const { isAuthenticated } = useAuth()
 
+  const [q, setQ] = useState('')
+  const [region, setRegion] = useState('')
+  const [listings, setListings] = useState<MarketListing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  // Debounce filter changes so we don't fire a request per keystroke.
+  useEffect(() => {
+    let active = true
+    const handle = setTimeout(async () => {
+      setLoading(true)
+      setError(false)
+      try {
+        const data = await api.getMarketListings({ q, region })
+        if (active) setListings(data)
+      } catch {
+        if (active) setError(true)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, 300)
+    return () => {
+      active = false
+      clearTimeout(handle)
+    }
+  }, [q, region])
+
+  const cropLabel = (name: string) => t(`cropName.${name}`, { defaultValue: name })
+  const priceLabel = (l: MarketListing) =>
+    l.pricePerUnit != null ? `₹${l.pricePerUnit}${l.unit ? ` / ${l.unit}` : ''}` : t('market.priceOnRequest')
+
+  const hasFilters = useMemo(() => Boolean(q.trim() || region.trim()), [q, region])
+
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Paper sx={{ p: { xs: 3, sm: 6 }, borderRadius: 4, textAlign: 'center' }}>
-        <Box
-          sx={{
-            display: 'grid',
-            placeItems: 'center',
-            width: 72,
-            height: 72,
-            mx: 'auto',
-            mb: 2,
-            borderRadius: '50%',
-            bgcolor: 'action.hover',
-            color: 'primary.main',
-          }}
-        >
-          <StorefrontIcon fontSize="large" />
-        </Box>
-        <Chip label={t('market.comingSoonTag')} color="secondary" size="small" sx={{ mb: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
+    <Container maxWidth="lg" sx={{ py: 5 }}>
+      {/* Header */}
+      <Stack spacing={1} alignItems="center" sx={{ textAlign: 'center', mb: 4 }}>
+        <StorefrontIcon color="primary" sx={{ fontSize: 44 }} />
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>
           {t('market.title')}
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 520, mx: 'auto', mb: 3 }}>
+        <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560 }}>
           {t('market.intro')}
         </Typography>
-
         {!isAuthenticated && (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-            <Button component={RouterLink} to="/signup" variant="contained" size="large">
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1 }}>
+            <Button component={RouterLink} to="/signup" variant="contained">
               {t('auth.signupButton')}
             </Button>
-            <Button component={RouterLink} to="/login" variant="outlined" size="large">
+            <Button component={RouterLink} to="/login" variant="outlined">
               {t('auth.loginButton')}
             </Button>
           </Stack>
         )}
-      </Paper>
+      </Stack>
+
+      {/* Filters */}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
+        <TextField
+          label={t('market.searchCrop')}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          fullWidth
+        />
+        <TextField
+          label={t('market.filterRegion')}
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+          fullWidth
+        />
+      </Stack>
+
+      {/* Content */}
+      {loading ? (
+        <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
+          <CircularProgress />
+        </Box>
+      ) : error ? (
+        <Alert severity="error">{t('market.loadError')}</Alert>
+      ) : listings.length === 0 ? (
+        <Alert severity="info">{hasFilters ? t('market.noResults') : t('market.empty')}</Alert>
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+          }}
+        >
+          {listings.map((l) => (
+            <Card key={l.cropId} variant="outlined" sx={{ borderRadius: 3, display: 'flex', flexDirection: 'column' }}>
+              <CardContent sx={{ flexGrow: 1 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    {cropLabel(l.name)}
+                  </Typography>
+                  {l.variety && <Chip label={l.variety} size="small" />}
+                </Stack>
+
+                <Typography variant="h5" color="primary" sx={{ fontWeight: 800, mb: 1 }}>
+                  {priceLabel(l)}
+                </Typography>
+
+                <Stack spacing={0.5} sx={{ color: 'text.secondary' }}>
+                  {l.quantityAvailable != null && (
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <InventoryIcon fontSize="small" />
+                      <Typography variant="body2">
+                        {t('market.available', { qty: l.quantityAvailable, unit: l.unit ?? '' })}
+                      </Typography>
+                    </Stack>
+                  )}
+                  {l.farmerName && (
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <PersonIcon fontSize="small" />
+                      <Typography variant="body2">{l.farmerName}</Typography>
+                    </Stack>
+                  )}
+                  {l.region && (
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <PlaceIcon fontSize="small" />
+                      <Typography variant="body2">{l.region}</Typography>
+                    </Stack>
+                  )}
+                </Stack>
+
+                {l.saleNote && (
+                  <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic' }}>
+                    “{l.saleNote}”
+                  </Typography>
+                )}
+              </CardContent>
+              <Divider />
+              <Box sx={{ p: 1.5 }}>
+                {/* Ordering / contacting the farmer arrives in Phase 3. */}
+                <Button fullWidth variant="contained" disabled>
+                  {t('market.orderComingSoon')}
+                </Button>
+              </Box>
+            </Card>
+          ))}
+        </Box>
+      )}
     </Container>
   )
 }

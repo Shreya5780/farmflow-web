@@ -48,6 +48,26 @@ export interface Crop {
   variety?: string;
   estimatedYield?: number;
   createdAt: Date;
+  // Marketplace (Phase 2)
+  forSale?: boolean;
+  pricePerUnit?: number;
+  unit?: string;
+  quantityAvailable?: number;
+  saleNote?: string;
+}
+
+/** A public marketplace listing, as returned by GET /api/market/listings. */
+export interface MarketListing {
+  cropId: string;
+  name: string;
+  variety?: string;
+  pricePerUnit?: number;
+  unit?: string;
+  quantityAvailable?: number;
+  saleNote?: string;
+  farmName?: string;
+  farmerName?: string;
+  region?: string;
 }
 
 export interface Activity {
