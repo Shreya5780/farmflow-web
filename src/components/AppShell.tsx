@@ -28,6 +28,9 @@ import {
   CloudQueue as CloudIcon,
   BarChart as BarChartIcon,
   Storefront as StorefrontIcon,
+  ReceiptLong as ReceiptIcon,
+  Inbox as InboxIcon,
+  AdminPanelSettings as AdminIcon,
   Add as AddIcon,
   Translate as TranslateIcon,
   DarkMode as DarkModeIcon,
@@ -53,6 +56,9 @@ const workspaceNav = [
   { to: '/reports', labelKey: 'nav.reports', icon: <BarChartIcon fontSize="small" /> },
 ]
 const marketNav = { to: '/market', labelKey: 'nav.market', icon: <StorefrontIcon fontSize="small" /> }
+const myOrdersNav = { to: '/orders', labelKey: 'nav.myOrders', icon: <ReceiptIcon fontSize="small" /> }
+const incomingOrdersNav = { to: '/orders/incoming', labelKey: 'nav.incomingOrders', icon: <InboxIcon fontSize="small" /> }
+const adminNav = { to: '/admin', labelKey: 'nav.admin', icon: <AdminIcon fontSize="small" /> }
 
 const AppShell = () => {
   const { t, i18n } = useTranslation()
@@ -65,7 +71,14 @@ const AppShell = () => {
 
   // Farmers and admins get the management workspace; everyone else sees the marketplace.
   const isFarmer = user?.role === 'FARMER' || user?.role === 'ADMIN'
-  const navItems = isFarmer ? [...workspaceNav, marketNav] : [marketNav]
+  // Role-tailored navigation: farmers manage listings + incoming orders, admins get
+  // the console, customers browse the market and track their own orders.
+  const navItems = (() => {
+    if (user?.role === 'FARMER') return [...workspaceNav, incomingOrdersNav, marketNav]
+    if (user?.role === 'ADMIN') return [...workspaceNav, adminNav, marketNav]
+    if (user?.role === 'CUSTOMER') return [marketNav, myOrdersNav]
+    return [marketNav]
+  })()
 
   const notifications = useMemo(() => {
     const now = new Date()

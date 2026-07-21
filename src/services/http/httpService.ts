@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { FarmPlanService } from '../types'
-import type { Activity, Crop, Farm, MarketListing, WeatherData } from '../../types'
+import type { Activity, AdminUser, Crop, Farm, MarketListing, Order, WeatherData } from '../../types'
 import { clearAuth, readToken } from '../authToken'
 
 const api = axios.create({
@@ -66,6 +66,17 @@ const parseWeather = (data: any): WeatherData => ({
   timestamp: parseDate(data.timestamp) as Date,
 })
 
+const parseOrder = (data: any): Order => ({
+  ...data,
+  createdAt: parseDate(data.createdAt) as Date,
+  updatedAt: parseDate(data.updatedAt) as Date,
+})
+
+const parseAdminUser = (data: any): AdminUser => ({
+  ...data,
+  createdAt: parseDate(data.createdAt) as Date,
+})
+
 export const httpService: FarmPlanService = {
   login: async (email, password) => {
     const response = await api.post('/auth/login', { email, password })
@@ -82,6 +93,44 @@ export const httpService: FarmPlanService = {
       params: { q: filters?.q || undefined, region: filters?.region || undefined },
     })
     return response.data
+  },
+
+  placeOrder: async (input) => {
+    const response = await api.post('/orders', input)
+    return parseOrder(response.data)
+  },
+
+  listMyOrders: async () => {
+    const response = await api.get('/orders/mine')
+    return response.data.map(parseOrder)
+  },
+
+  listIncomingOrders: async () => {
+    const response = await api.get('/orders/incoming')
+    return response.data.map(parseOrder)
+  },
+
+  updateOrderStatus: async (id, status) => {
+    const response = await api.put(`/orders/${id}/status`, { status })
+    return parseOrder(response.data)
+  },
+
+  listUsers: async () => {
+    const response = await api.get('/admin/users')
+    return response.data.map(parseAdminUser)
+  },
+
+  deleteUser: async (id) => {
+    await api.delete(`/admin/users/${id}`)
+  },
+
+  listAllListings: async () => {
+    const response = await api.get<MarketListing[]>('/admin/listings')
+    return response.data
+  },
+
+  unlistListing: async (cropId) => {
+    await api.delete(`/admin/listings/${cropId}`)
   },
 
   listFarms: async () => {

@@ -10,6 +10,9 @@ import NotFoundPage from './pages/NotFoundPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import MarketPage from './pages/MarketPage'
+import MyOrdersPage from './pages/MyOrdersPage'
+import IncomingOrdersPage from './pages/IncomingOrdersPage'
+import AdminPage from './pages/AdminPage'
 
 // The farm-management workspace is for farmers (and admins, who oversee everything).
 const workspace = (element: React.ReactNode) => (
@@ -36,6 +39,22 @@ function App() {
           <Route path="/crops" element={workspace(<ComingSoonPage titleKey="nav.crops" />)} />
           <Route path="/weather" element={workspace(<WeatherPage />)} />
           <Route path="/reports" element={workspace(<ComingSoonPage titleKey="nav.reports" />)} />
+
+          {/* Orders */}
+          <Route
+            path="/orders"
+            element={<RequireRole allow={['CUSTOMER']}><MyOrdersPage /></RequireRole>}
+          />
+          <Route
+            path="/orders/incoming"
+            element={<RequireRole allow={['FARMER']}><IncomingOrdersPage /></RequireRole>}
+          />
+
+          {/* Admin console */}
+          <Route
+            path="/admin"
+            element={<RequireRole allow={['ADMIN']}><AdminPage /></RequireRole>}
+          />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

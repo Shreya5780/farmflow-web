@@ -1,11 +1,14 @@
 import { assessActivityRisk } from '../../utils/riskEngine'
 import type { FarmPlanService } from '../types'
 import { mockActivities, mockCrops, mockFarms, mockWeatherData } from './mockData'
-import type { Activity, Crop, Farm } from '../../types'
+import type { Activity, Crop, Farm, Order } from '../../types'
 
 const generateId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 
 const clone = <T>(value: T): T => structuredClone(value)
+
+// In-memory orders, so the marketplace flow is exercisable against the mock service.
+const mockOrders: Order[] = []
 
 export const mockService: FarmPlanService = {
   login: async (email, _password) => {
@@ -45,6 +48,86 @@ export const mockService: FarmPlanService = {
       .filter((l) => !q || l.name.toLowerCase().includes(q))
       .filter((l) => !region || (l.region ?? '').toLowerCase().includes(region))
     return Promise.resolve(clone(listings))
+  },
+
+  placeOrder: async (input) => {
+    const crop = mockCrops.find((c) => c.id === input.cropId)
+    const farm = crop ? mockFarms.find((f) => f.id === crop.farmId) : undefined
+    const now = new Date()
+    const order: Order = {
+      id: generateId('order'),
+      cropId: input.cropId,
+      cropName: crop?.name ?? 'Unknown',
+      variety: crop?.variety,
+      unit: crop?.unit,
+      pricePerUnit: crop?.pricePerUnit,
+      quantity: input.quantity,
+      message: input.message,
+      contactPhone: input.contactPhone,
+      status: 'PENDING',
+      farmName: farm?.name,
+      region: farm?.region,
+      farmerName: 'Demo Farmer',
+      customerName: 'Demo Customer',
+      customerEmail: 'customer@farmflow.app',
+      createdAt: now,
+      updatedAt: now,
+    }
+    mockOrders.push(order)
+    return Promise.resolve(clone(order))
+  },
+
+  listMyOrders: async () => {
+    return Promise.resolve(clone([...mockOrders].reverse()))
+  },
+
+  listIncomingOrders: async () => {
+    return Promise.resolve(clone([...mockOrders].reverse()))
+  },
+
+  updateOrderStatus: async (id, status) => {
+    const index = mockOrders.findIndex((o) => o.id === id)
+    if (index === -1) throw new Error('Order not found')
+    mockOrders[index] = { ...mockOrders[index], status, updatedAt: new Date() }
+    return Promise.resolve(clone(mockOrders[index]))
+  },
+
+  listUsers: async () => {
+    return Promise.resolve([
+      { id: 'user-001', email: 'demo@farmflow.app', role: 'FARMER', displayName: 'Demo Farmer', region: 'Gujarat', farmCount: mockFarms.length, createdAt: new Date() },
+      { id: 'user-002', email: 'customer@farmflow.app', role: 'CUSTOMER', displayName: 'Demo Customer', region: 'Gujarat', farmCount: 0, createdAt: new Date() },
+    ])
+  },
+
+  deleteUser: async () => {
+    return Promise.resolve()
+  },
+
+  listAllListings: async () => {
+    const listings = mockCrops
+      .filter((crop) => crop.forSale)
+      .map((crop) => {
+        const farm = mockFarms.find((f) => f.id === crop.farmId)
+        return {
+          cropId: crop.id,
+          name: crop.name,
+          variety: crop.variety,
+          pricePerUnit: crop.pricePerUnit,
+          unit: crop.unit,
+          quantityAvailable: crop.quantityAvailable,
+          saleNote: crop.saleNote,
+          farmName: farm?.name,
+          farmerName: 'Demo Farmer',
+          region: farm?.region,
+        }
+      })
+    return Promise.resolve(clone(listings))
+  },
+
+  unlistListing: async (cropId) => {
+    const crop = mockCrops.find((c) => c.id === cropId)
+    if (crop) crop.forSale = false
+    return Promise.resolve()
   },
 
   listFarms: async () => {
