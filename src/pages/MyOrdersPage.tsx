@@ -173,6 +173,12 @@ const MyOrdersPage = () => {
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
                     {t('orders.placedOn', { date: o.createdAt.toLocaleDateString() })}
                   </Typography>
+
+                  {o.status === 'DECLINED' && (
+                    <Alert severity="warning" sx={{ mt: 1.5 }}>
+                      {t('orders.declinedApology')}
+                    </Alert>
+                  )}
                 </CardContent>
               </Card>
             )

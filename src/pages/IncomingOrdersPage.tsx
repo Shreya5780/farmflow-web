@@ -40,6 +40,8 @@ const IncomingOrdersPage = () => {
   const [toast, setToast] = useState<string | null>(null)
   // An accept that would oversell the listing, held back for confirmation.
   const [pendingAccept, setPendingAccept] = useState<Order | null>(null)
+  // An already-accepted order the farmer wants to reject, held back for confirmation.
+  const [pendingReject, setPendingReject] = useState<Order | null>(null)
 
   useEffect(() => {
     let active = true
@@ -236,14 +238,23 @@ const IncomingOrdersPage = () => {
                           </>
                         )}
                         {o.status === 'ACCEPTED' && (
-                          <Button
-                            variant="contained"
-                            color="success"
-                            disabled={busy}
-                            onClick={() => changeStatus(o, 'FULFILLED')}
-                          >
-                            {t('orders.markFulfilled')}
-                          </Button>
+                          <>
+                            <Button
+                              color="error"
+                              disabled={busy}
+                              onClick={() => setPendingReject(o)}
+                            >
+                              {t('orders.reject')}
+                            </Button>
+                            <Button
+                              variant="contained"
+                              color="success"
+                              disabled={busy}
+                              onClick={() => changeStatus(o, 'FULFILLED')}
+                            >
+                              {t('orders.markFulfilled')}
+                            </Button>
+                          </>
                         )}
                       </Stack>
                     </Box>
@@ -269,6 +280,19 @@ const IncomingOrdersPage = () => {
           const order = pendingAccept
           setPendingAccept(null)
           if (order) await changeStatus(order, 'ACCEPTED')
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingReject)}
+        title={t('orders.rejectTitle')}
+        message={t('orders.rejectMsg')}
+        confirmLabel={t('orders.reject')}
+        onCancel={() => setPendingReject(null)}
+        onConfirm={async () => {
+          const order = pendingReject
+          setPendingReject(null)
+          if (order) await changeStatus(order, 'DECLINED')
         }}
       />
 

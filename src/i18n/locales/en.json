@@ -113,6 +113,10 @@
     "accept": "Accept",
     "decline": "Decline",
     "markFulfilled": "Mark fulfilled",
+    "reject": "Reject",
+    "rejectTitle": "Reject this order?",
+    "rejectMsg": "This cancels the accepted order, releases the reserved stock, and notifies the customer.",
+    "declinedApology": "Sorry for the inconvenience — the seller couldn't fulfil this order.",
     "status": {
       "PENDING": "Pending",
       "ACCEPTED": "Accepted",
