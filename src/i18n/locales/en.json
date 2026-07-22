@@ -378,6 +378,16 @@
     "Bajra": "Bajra",
     "Sorghum": "Sorghum"
   },
+  "advisory": {
+    "title": "Crop advisories",
+    "none": "No advisories — conditions look fine.",
+    "msg": {
+      "goodWindow": "Good {{activity}} window — {{day}} looks ideal.",
+      "noGoodWindow": "Hold off on {{activity}} this week — no ideal weather window.",
+      "heat": "Heat alert: {{temp}}°C on {{day}}. Irrigate early and avoid midday work.",
+      "rain": "Heavy rain likely on {{day}} ({{rain}}%). Plan field work around it."
+    }
+  },
   "condition": {
     "Clear": "Clear",
     "Clouds": "Cloudy",

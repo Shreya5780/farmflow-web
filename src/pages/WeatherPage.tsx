@@ -8,6 +8,8 @@ import {
 } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { useAppData } from '../context/AppDataContext'
+import { getCropAdvisories } from '../utils/advisoryEngine'
+import AdvisoryList from '../components/AdvisoryList'
 
 const weatherEmoji = (condition: string) => {
   switch (condition) {
@@ -35,7 +37,7 @@ const weatherEmoji = (condition: string) => {
 const WeatherPage = () => {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
-  const { weather, loading } = useAppData()
+  const { weather, crops, loading } = useAppData()
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -79,6 +81,31 @@ const WeatherPage = () => {
             </Grid>
           ))}
         </Grid>
+      )}
+
+      {!loading && weather.length > 0 && crops.length > 0 && (
+        <Box sx={{ mt: 4 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>🌱 {t('advisory.title')}</Typography>
+          <Grid container spacing={2}>
+            {crops.map((crop) => {
+              const advisories = getCropAdvisories(crop, weather)
+              return (
+                <Grid item xs={12} sm={6} md={4} key={crop.id}>
+                  <Paper sx={{ p: 2, height: '100%' }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+                      {t(`cropName.${crop.name}`, { defaultValue: crop.name })}
+                    </Typography>
+                    {advisories.length > 0 ? (
+                      <AdvisoryList advisories={advisories} />
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">{t('advisory.none')}</Typography>
+                    )}
+                  </Paper>
+                </Grid>
+              )
+            })}
+          </Grid>
+        </Box>
       )}
     </Container>
   )

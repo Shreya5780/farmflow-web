@@ -47,6 +47,8 @@ import { api } from '../services/api'
 import type { Activity, Crop, Farm, ActivityType } from '../types'
 import { assessActivityRiskOverWindow, getRiskColor } from '../utils/riskEngine'
 import { getCropProgress, getGrowthStage, getCropHealth, healthColor } from '../utils/cropStatus'
+import { getCropAdvisories } from '../utils/advisoryEngine'
+import AdvisoryList from './AdvisoryList'
 import { parseApiError } from '../utils/apiError'
 import { useQuickAdd } from '../context/QuickAddContext'
 import { useAppData } from '../context/AppDataContext'
@@ -386,6 +388,7 @@ const Dashboard = () => {
                   weather,
                   now,
                 )
+                const advisories = getCropAdvisories(crop, weather, now)
                 return (
                   <Grid item xs={12} sm={6} md={4} key={crop.id}>
                     <Card sx={{ height: '100%', overflow: 'hidden' }}>
@@ -424,6 +427,11 @@ const Dashboard = () => {
                             variant="outlined"
                           />
                         </Box>
+                        {advisories.length > 0 && (
+                          <Box sx={{ mt: 1.5 }}>
+                            <AdvisoryList advisories={advisories} />
+                          </Box>
+                        )}
                         <Divider sx={{ my: 1.5 }} />
                         <Stack direction="row" spacing={0.5} justifyContent="flex-end">
                           <Tooltip title={t('actions.addActivity')}>
