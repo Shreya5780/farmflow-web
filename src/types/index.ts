@@ -70,6 +70,61 @@ export interface MarketListing {
   region?: string;
 }
 
+export type OrderStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'FULFILLED';
+export type FulfillmentMethod = 'DELIVERY' | 'PICKUP';
+
+/** A customer order placed against a marketplace listing (GET /api/orders/*). */
+export interface Order {
+  id: string;
+  cropId: string;
+  cropName: string;
+  variety?: string;
+  unit?: string;
+  pricePerUnit?: number;
+  quantity: number;
+  /** The listing's current available quantity (may differ from when the order was placed). */
+  availableQuantity?: number;
+  message?: string;
+  contactPhone?: string;
+  fulfillmentMethod?: FulfillmentMethod;
+  deliveryRegion?: string;
+  deliveryAddress?: string;
+  preferredDate?: Date;
+  status: OrderStatus;
+  farmName?: string;
+  region?: string;
+  farmerName?: string;
+  customerName?: string;
+  customerEmail?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** What a customer submits to place an order (POST /api/orders). */
+export interface CreateOrderInput {
+  cropId: string;
+  quantity: number;
+  message?: string;
+  contactPhone?: string;
+  fulfillmentMethod?: FulfillmentMethod;
+  deliveryRegion?: string;
+  deliveryAddress?: string;
+  /** ISO date string (yyyy-MM-dd) for the preferred pickup day. */
+  preferredDate?: string;
+}
+
+/** A user as shown in the admin console (GET /api/admin/users). */
+export interface AdminUser {
+  id: string;
+  email: string;
+  role: Role;
+  displayName: string;
+  phone?: string;
+  region?: string;
+  farmCount: number;
+  createdAt: Date;
+}
+
 export interface Activity {
   id: string;
   cropId: string;

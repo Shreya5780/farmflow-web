@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
@@ -11,6 +11,7 @@ import {
   CircularProgress,
   Container,
   Divider,
+  Snackbar,
   Stack,
   TextField,
   Typography,
@@ -23,17 +24,32 @@ import {
 } from '@mui/icons-material'
 import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import OrderFormDialog from '../components/forms/OrderFormDialog'
 import type { MarketListing } from '../types'
 
 const MarketPage = () => {
   const { t } = useTranslation()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
+  const navigate = useNavigate()
 
   const [q, setQ] = useState('')
   const [region, setRegion] = useState('')
   const [listings, setListings] = useState<MarketListing[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [orderListing, setOrderListing] = useState<MarketListing | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  // Only customers can place orders; farmers/admins browse but don't buy here.
+  const canOrder = user?.role === 'CUSTOMER'
+
+  const handleOrderClick = (listing: MarketListing) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/market' } })
+      return
+    }
+    setOrderListing(listing)
+  }
 
   // Debounce filter changes so we don't fire a request per keystroke.
   useEffect(() => {
@@ -163,15 +179,42 @@ const MarketPage = () => {
               </CardContent>
               <Divider />
               <Box sx={{ p: 1.5 }}>
-                {/* Ordering / contacting the farmer arrives in Phase 3. */}
-                <Button fullWidth variant="contained" disabled>
-                  {t('market.orderComingSoon')}
-                </Button>
+                {l.quantityAvailable === 0 ? (
+                  <Button fullWidth variant="outlined" color="error" disabled>
+                    {t('orders.soldOut')}
+                  </Button>
+                ) : isAuthenticated && !canOrder ? (
+                  // Farmers/admins can see listings but ordering is a customer action.
+                  <Button fullWidth variant="outlined" disabled>
+                    {t('orders.customersOnly')}
+                  </Button>
+                ) : (
+                  <Button fullWidth variant="contained" onClick={() => handleOrderClick(l)}>
+                    {isAuthenticated ? t('orders.placeOrder') : t('orders.signInToOrder')}
+                  </Button>
+                )}
               </Box>
             </Card>
           ))}
         </Box>
       )}
+
+      <OrderFormDialog
+        open={Boolean(orderListing)}
+        listing={orderListing}
+        onClose={() => setOrderListing(null)}
+        onPlaced={(msg) => setToast(msg)}
+      />
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={4000}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity="success" onClose={() => setToast(null)} sx={{ width: '100%' }}>
+          {toast}
+        </Alert>
+      </Snackbar>
     </Container>
   )
 }

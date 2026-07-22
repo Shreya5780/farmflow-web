@@ -1,4 +1,16 @@
-import type { Activity, AuthResult, Crop, Farm, MarketListing, SignupInput, WeatherData } from '../types'
+import type {
+  Activity,
+  AdminUser,
+  AuthResult,
+  CreateOrderInput,
+  Crop,
+  Farm,
+  MarketListing,
+  Order,
+  OrderStatus,
+  SignupInput,
+  WeatherData,
+} from '../types'
 
 export interface FarmPlanService {
   login(email: string, password: string): Promise<AuthResult>
@@ -6,6 +18,22 @@ export interface FarmPlanService {
 
   /** Public marketplace listings; optional case-insensitive name/region filters. */
   getMarketListings(filters?: { q?: string; region?: string }): Promise<MarketListing[]>
+
+  // --- Orders (Phase 3) ---
+  /** Customer places an order against a listing. */
+  placeOrder(input: CreateOrderInput): Promise<Order>
+  /** Orders the current customer has placed. */
+  listMyOrders(): Promise<Order[]>
+  /** Orders placed on the current farmer's listings. */
+  listIncomingOrders(): Promise<Order[]>
+  /** Farmer moves one of their incoming orders to a new status. */
+  updateOrderStatus(id: string, status: OrderStatus): Promise<Order>
+
+  // --- Admin console (Phase 3) ---
+  listUsers(): Promise<AdminUser[]>
+  deleteUser(id: string): Promise<void>
+  listAllListings(): Promise<MarketListing[]>
+  unlistListing(cropId: string): Promise<void>
 
   listFarms(): Promise<Farm[]>
   createFarm(input: Omit<Farm, 'id' | 'createdAt' | 'userId'>): Promise<Farm>
